@@ -1,0 +1,10 @@
+{
+  "name": "강철 개척지", "short_name": "강철 개척지", "lang": "ko", "id": "./", "start_url": "./", "scope": "./",
+  "description": "휴대폰에서 하는 공장 자동화 게임. 인터넷 없이도 합니다.",
+  "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "any", "background_color": "#24292b", "theme_color": "#24292b", "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
