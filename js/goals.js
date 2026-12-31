@@ -18,7 +18,7 @@ export const MISSIONS = {
     { n: '궤도의 단골', d: '정거장 모듈을 모두 30개 생산', v: made('dock'), n2: 30, rw: { medal: 4 } },
   ],
   trip: [
-    { n: '첫 발견', d: '거신을 보내 지도의 장치 1개 열기', v: st('find'), n2: 1, rw: { bolt: 60, wire: 60 } },
+    { n: '첫 발견', d: '전투 기체를 보내 지도의 장치 1개 열기', v: st('find'), n2: 1, rw: { bolt: 60, wire: 60 } },
     { n: '주변 조사', d: '지도의 장치 4개 열기', v: st('find'), n2: 4, rw: { medal: 1, motor: 6 } },
     { n: '숨은 광맥', d: '연구로 새 자원 3가지 찾아내기', v: s => Object.keys(TECHS).filter(t => TECHS[t].ore && s.techs.has(t)).length, n2: 3, rw: { kit: 1, bearing: 30 } },
     { n: '먼 광산', d: '본부에서 60칸 넘게 떨어진 곳에 굴착기 3대', v: s => cnt(s, e => BUILD[e.type].k === 'miner' && Math.hypot(e.x - 256, e.y - 256) > 60), n2: 3, rw: { steel: 60, medal: 1 } },
@@ -40,7 +40,7 @@ export const MISSIONS = {
     { n: '뿌리 뽑기', d: '모군락 제거', v: st('root'), n2: 1, rw: { medal: 5 } },
   ],
   eco: [
-    { n: '바람의 힘', d: '풍력발전기 4대', v: B('wind'), n2: 4, rw: { copper: 80 } },
+    { n: '바람의 힘', d: '풍력 발전소 4대', v: B('wind'), n2: 4, rw: { copper: 80 } },
     { n: '필터 달기', d: '집진 필터 1 연구 완료', v: s => s.techs.has('clean1') ? 1 : 0, n2: 1, rw: { brick: 60, medal: 1 } },
     { n: '깨끗한 전기', d: '풍력, 태양광, 지열의 평균 전기 합계 300', v: free, n2: 300, rw: { glass: 80, medal: 1 } },
     { n: '맑은 하늘', d: '정화탑 3대', v: B('scrub'), n2: 3, rw: { motor: 15, medal: 1 } },
@@ -62,7 +62,7 @@ export const MISSIONS = {
 for (const t in MISSIONS) for (const m of MISSIONS[t]) for (const k in m.rw) if (!m.rw[k]) delete m.rw[k];
 // 훈장으로 사는 영구 혜택. max = 살 수 있는 횟수
 export const PERKS = {
-  hubp: { n: '본부 발전기', c: 2, max: 5, d: '본부가 만드는 전기 40 증가' },
+  hubp: { n: '본부 발전소', c: 2, max: 5, d: '본부가 만드는 전기 40 증가' },
   hand: { n: '본부 작업대', c: 2, max: 2, d: '본부 제작 속도 두 배, 세 배' },
   dig:  { n: '굴착 교범', c: 3, max: 5, d: '모든 굴착기 생산량 6% 증가' },
   gun:  { n: '사격 교범', c: 3, max: 5, d: '모든 포탑 피해 10% 증가' },

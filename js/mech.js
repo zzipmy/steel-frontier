@@ -5,7 +5,7 @@ import { flowOf } from './tiers.js';
 import { UTIL } from './util.js'; import { GX, gxOf } from './gunx.js';
 const Q = 4, CW = 128;
 
-export const MECH = { n: '개척 거신', tier: 2, cost: { iron: 150, brick: 40, bolt: 80, wire: 80, glass: 20 }, make: 60, hp: 700, dmg: 34, cd: 26, range: 9, v: .085, splash: 1.7, fix: .004, down: 90, refit: 60, line: 3 };
+export const MECH = { n: '전투 기체', tier: 2, cost: { iron: 150, brick: 40, bolt: 80, wire: 80, glass: 20 }, make: 60, hp: 700, dmg: 34, cd: 26, range: 9, v: .085, splash: 1.7, fix: .004, down: 90, refit: 60, line: 3 };
 // 종류: 처음 만들 때 고르며 주포와 패시브를 정한다. acc = 명중률, eye = 조준기 한 단계의 사정거리
 export const CLS = {
   flame: { n: '화염형', g: '화염방사기', w: '근거리', hp: 1.2, v: 1.15, dmg: 12.5, cd: 5, range: 4.6, acc: 1, eye: .2, cone: .46, back: .35, heal: .012, d: '앞쪽 부채꼴의 적을 한꺼번에 태웁니다. 항상 맞습니다.', p: [['반사 장갑', '받은 피해의 35%를 때린 적에게 돌려줍니다'], ['잔불 흡수', '적을 쓰러뜨릴 때마다 내구도 1.2%를 되찾습니다']] },
@@ -39,7 +39,7 @@ export const mechRank = m => Math.floor(Math.sqrt((m?.k || 0) / 10)); // 처치 
 export const MARK = ['기본형', '강화형', '중장형', '돌격형', '결전형']; export const markOf = m => { const n = mechSum(m); return n >= 45 ? 4 : n >= 30 ? 3 : n >= 18 ? 2 : n >= 8 ? 1 : 0; };
 
 export const Mech = {
-  // 지금 움직일 수 있는 기체들. 전투 시뮬레이션에서는 소형 거신이 더해진다
+  // 지금 움직일 수 있는 기체들. 전투 시뮬레이션에서는 소형 전투 기체가 더해진다
   mechs() { const m = this.mech; return m && !m.off ? [m] : []; },
   mechNear(x, y, L = this.mechs()) { let b = null, bd = 1e18; for (const m of L) { const d = (m.x - x) ** 2 + (m.y - y) ** 2; if (d < bd) { bd = d; b = m; } } return b; },
   upTime(n) { return upSec(n); },

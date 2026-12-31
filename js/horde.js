@@ -7,13 +7,13 @@ const any = (s, f) => { let n = 0; for (const e of s.ents.values()) if (!e.was &
 // 옛 공장에 있던 것. n = 첫 장면의 수를 다시 짓기에 알맞게 다듬은 값, w = 되찾은 정도에서 차지하는 몫
 export const PAST = [
   { k: 'belt', ic: 'belt', nm: '컨베이어', n: 90, w: 10, at: 1, v: s => any(s, t => kind(t) === 'belt') },
-  { k: 'furnace', ic: 'furnace', nm: '전기로', n: 20, w: 15, at: 1, v: has('furnace', 'furnace2', 'furnace3') },
+  { k: 'furnace', ic: 'furnace', nm: '전기 용광로', n: 20, w: 15, at: 1, v: has('furnace', 'furnace2', 'furnace3') },
   { k: 'asm', ic: 'asm', nm: '조립기', n: 16, w: 15, at: 1, v: has('asm', 'asm2', 'asm3') },
   { k: 'gun', ic: 'turret', nm: '포탑과 방어탑', n: 40, w: 15, at: 1, v: has('turret', 'arc', 'cannon', 'beam') },
   { k: 'wall', ic: 'wall', nm: '방벽', n: 120, w: 8, at: 2, v: has('wall') },
   { k: 'mech', ic: 'mech', nm: '전투 기체의 강화', n: 40, w: 15, at: 2, u: '단계', v: s => s.mech ? 1 + mechSum(s.mech) : 0 },
   { k: 'gen', ic: 'gen', nm: '발전소', n: 14, w: 12, at: 1, v: s => any(s, t => kind(t) === 'gen' || ['wind', 'solar', 'orb', 'csp', 'hydro', 'geo'].includes(t)) },
-  { k: 'lab', ic: 'lab', nm: '시험소와 화학 설비', n: 5, w: 10, at: 2, v: has('lab', 'chem') },
+  { k: 'lab', ic: 'lab', nm: '기술 연구소와 화학 설비', n: 5, w: 10, at: 2, v: has('lab', 'chem') },
 ];
 // 되찾은 정도마다 한 번씩 받는 보상. card = 특성 카드 뽑기
 export const REWON = [{ p: 5, rw: { bolt: 60, wire: 60 } }, { p: 15, rw: { kit: 1, medal: 1 } }, { p: 30, rw: { cpu: 1, kit: 1 } }, { p: 50, rw: { shell: 1, medal: 2 }, card: 1 }, { p: 75, rw: { cpu: 1, kit: 3, medal: 3 } }, { p: 100, rw: { medal: 8 }, card: 2 }];

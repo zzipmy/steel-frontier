@@ -196,7 +196,7 @@ export class Sim {
   gather(x, y) { if (x < 0 || y < 0 || x >= W || y >= H) return null; const t = y * W + x, o = this.amt[t] && this.ore[t]; if (!o || tileOf(o) || this.at(x, y)) return null; this.dig(t); this.stock[oreItem(o)]++; return oreItem(o); }
   dig(t) { this.amt[t]--; this.used.add(t); if (!this.amt[t]) this.rev++; }
   unlockCost(f) { const d = Math.hypot(f.x - W / 2, f.y - H / 2); return UNLOCK.find(u => d <= u.max)[f.k]; }
-  // 기록 장치와 부품 상자는 거신이 곁에 있어야 열린다. 운석은 의뢰라서 그대로
+  // 기록 장치와 부품 상자는 전투 기체가 곁에 있어야 열린다. 운석은 의뢰라서 그대로
   nearFind(f) { return f.k === 'meteor' || this.mechs().some(m => Math.hypot(m.x - f.x - .5, m.y - f.y - .5) <= FINDR); }
   pick(x, y) { // 창고의 재료를 내고 장치를 연다
     const i = this.finds.findIndex(f => f.x === x && f.y === y); if (i < 0 || !this.nearFind(this.finds[i])) return null; const c = this.unlockCost(this.finds[i]);
@@ -224,7 +224,7 @@ export class Sim {
   canTech(t) { return !this.techs.has(t) && (TECHS[t].rep || !this.working('tech', t)) && (TECHS[t].pre || []).every(p => this.techs.has(p)); }
   hasLab() { for (const e of this.ents.values()) if (e.type === 'lab') return true; return false; }
   unit(t) { const T = TECHS[t]; return T.rep ? Math.round(T.u * (1 + (this.rep[t] || 0) * .5)) : T.ore || T.mk ? Math.max(3, Math.round(T.u * this.fx.prosp)) : T.u; } // 반복 연구는 단계마다 시편이 더 든다
-  setTech(t) { if (!this.canTech(t) || !this.hasLab()) return false; // 시험소가 있어야 연구를 시작한다
+  setTech(t) { if (!this.canTech(t) || !this.hasLab()) return false; // 기술 연구소가 있어야 연구를 시작한다
     this.tech = t; return true; }
   applyTech(t, quiet) { const T = TECHS[t]; if (!T.rep) this.techs.add(t); else if (!quiet) this.rep[t] = (this.rep[t] || 0) + 1; this.bonus.feed += T.feed || 0; this.bonus.cond += T.cond || 0; this.bonus.carry += T.carry || 0; this.bonus.gen += T.gen || 0; this.bonus.stack += T.stack || 0; this.bonus.mend += T.mend || 0; this.bonus.cart += T.cart || 0; this.bonus.truck += T.truck || 0; this.bonus.dock += T.dock || 0; this.bonus.wing += T.wing || 0; this.bonus.make += T.make || 0; (T.builds || []).forEach(b => this.builds.add(b)); (T.mk || []).forEach(b => this.mks.add(b)); if (T.ore) this.expose(T.ore); if (T.quad) { this.bonus.quad = 1; for (const e of this.ents.values()) delete e.lo; this.dirty = true; this.rev++; } (T.recipes || []).forEach(r => this.recipes.add(r)); if (T.over) this.over = true; this.bonus.dmg += T.dmg || 0; this.bonus.drill += T.drill || 0; this.bonus.lab += T.lab || 0; this.bonus.sort += T.sort || 0; this.bonus.dry += T.dry || 0; this.bonus.clean -= T.clean || 0; if (!quiet) this.events.push({ t: 'tech', k: t }); }
   // 본부 제작: 창고 재료로 직접 만든다. 막혔을 때도 항상 다시 시작할 수 있다.
@@ -402,7 +402,7 @@ export class Sim {
       g.on = g.burn > 0; if (g.on && B.wps && !(g.wat > 0)) { if (hv(B.cool)) { this.takeFl(g, B.cool, 1); this.use(B.cool, 1); g.wat = (g.wat || 0) + TPS / B.wps; } else g.on = false; } if (B.boot && !g.on) g.hot = 0; if (g.on) sup += B.gen * X * (1 + this.bfOf(g, 'gen')); }
     const nb = n.batts.length; n.chg = n.dis = 0; if (nb) { const F = nb * BUILD.batt.flow, cap = nb * BUILD.batt.cap; if (n.dem > sup) { n.dis = Math.min(n.dem - sup, F, n.en * TPS); n.en -= n.dis / TPS; } else { n.chg = Math.min(sup - n.dem, F, (cap - n.en) * TPS); n.en += n.chg / TPS; } }
     const own = sup, need = n.dem + n.chg, load = own > free ? Math.max(0, Math.min(1, (need - free) / (own - free))) : 0; n.sup = sup + n.dis + (n.aid || 0); /* aid: 연습 지도 본부의 보조 전기, 발전소가 먼저 돈다 */
-    n.sat = n.dem > n.sup ? n.sup / n.dem : 1; n.eff = n.sup > 0 ? 1 - (1 - shortEff(n.dem / n.sup - 1)) * this.fx.short : n.dem ? 0 : 1; // sat: 시험소·정화탑, eff: 생산·제조 건물
+    n.sat = n.dem > n.sup ? n.sup / n.dem : 1; n.eff = n.sup > 0 ? 1 - (1 - shortEff(n.dem / n.sup - 1)) * this.fx.short : n.dem ? 0 : 1; // sat: 기술 연구소·정화탑, eff: 생산·제조 건물
     for (const g of n.gens) { g.load = g.on ? load : 0; if (g.on) { g.burn -= load * (1 - Math.min(.8, this.bfOf(g, 'fuel'))); if (g.wat > 0) g.wat -= load; } }
   }
   stepPump(e) { const B = BUILD[e.type]; if (e.hd) { e.busy = false; e.st = 'held'; return; } if (!e.net?.sup) { e.busy = false; e.st = 'nopower'; return; } if (!e.fns.length) { e.busy = false; e.st = 'nopipe'; return; } const q = e.rate / 60 / TPS * this.speed(e) * e.net.eff, v = this.putFl(e, B.fk, q); e.busy = v > 0 || q === 0; e.st = !e.busy ? 'full' : e.net.eff < 1 ? 'low' : 'run'; if (v) this.count(B.fk, v); }

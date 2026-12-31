@@ -1,4 +1,4 @@
-// 1.13에서 더한 거신의 유틸리티: 연구로 열고, 눌러서 쓰고, 강화로 키운다. 상태는 본체(this.mech)에만 있고 소형 거신도 함께 받는다. sim.js가 Sim에 붙인다
+// 1.13에서 더한 전투 기체의 유틸리티: 연구로 열고, 눌러서 쓰고, 강화로 키운다. 상태는 본체(this.mech)에만 있고 소형 전투 기체도 함께 받는다. sim.js가 Sim에 붙인다
 import { TPS } from './data.js'; import { GX } from './gunx.js';
 const MAT = [{ steel: 20, bearing: 10, wire: 40 }, { motor: 8, board: 8, steel: 30 }];
 // sec = 이어지는 시간(초), cd = 다시 쓰기까지(초), more = 강화 한 단계에 늘어나는 시간, pow = 효과, up = 강화 한 단계의 효과, tech = 본래 공장의 연구, won·lab = 시뮬레이션에서 연구하는 값과 시간(초)

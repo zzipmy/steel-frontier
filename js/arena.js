@@ -1,4 +1,4 @@
-// 1.12에서 더한 전투 시뮬레이션: 본부에서 들어가는 별도의 전장. 본래 공장은 멈춰 있고, 여기서는 방어와 거신에만 집중한다
+// 1.12에서 더한 전투 시뮬레이션: 본부에서 들어가는 별도의 전장. 본래 공장은 멈춰 있고, 여기서는 방어와 전투 기체에만 집중한다
 // Sim을 이어받아 생산과 목표 대신 정비시간과 웨이브를 돌린다. 화면 코드는 arenaui.js에 있다
 import { Sim, W, H, kind } from './sim.js';
 import { BUILD, RECIPES, ENEMY, TPS } from './data.js';
@@ -35,17 +35,17 @@ const HPW = [1, 1.25, 1.6, 2.1, 2.75, 3.7, 5, 6.8, 9.2, 13], DMW = [1.1, 1.5, 1.
 export const ALIVE = 300; // 한꺼번에 나와 있는 적의 상한. 넘으면 앞선 무리가 줄 때까지 다음 무리가 기다린다 (휴대폰이 버티도록)
 // 오는 모양: mul = 수의 배수, fod = 그 가운데 총알받이(약한 도약종)의 비율, few = 나누어 오는 횟수의 배수. dirs(w) = 방향의 수
 export const FORM = {
-  focus: { n: '한 방향 집중', d: '모든 적이 한쪽으로 몰려옵니다. 거신과 포탑을 그쪽에 모으세요', mul: 2.5, fod: .4, few: .6, dirs: () => 1 },
-  pincer: { n: '양쪽 협공', d: '마주 보는 두 방향에서 함께 옵니다. 한쪽은 거신, 한쪽은 포탑과 방벽으로 막으세요', mul: 2.5, fod: .5, few: .7, dirs: () => 2 },
+  focus: { n: '한 방향 집중', d: '모든 적이 한쪽으로 몰려옵니다. 전투 기체와 포탑을 그쪽에 모으세요', mul: 2.5, fod: .4, few: .6, dirs: () => 1 },
+  pincer: { n: '양쪽 협공', d: '마주 보는 두 방향에서 함께 옵니다. 한쪽은 전투 기체, 한쪽은 포탑과 방벽으로 막으세요', mul: 2.5, fod: .5, few: .7, dirs: () => 2 },
   multi: { n: '사방 공세', d: '여러 방향에서 총알받이를 앞세워 옵니다. 방전탑과 화염, 궤도 포격이 잘 듣습니다', mul: 2.8, fod: .62, few: .7, dirs: w => w < 4 ? 3 : w < 8 ? 4 : 6 },
 };
 const FIX = [null, 'focus', 'multi', 'focus', 'pincer', 'multi', 'focus', 'pincer', 'multi', 'focus', 'multi']; // 처음 열 웨이브의 모양
 export const formOf = (w, r) => FIX[w] || (w % 10 === 0 ? 'multi' : ['focus', 'pincer', 'multi'][r * 3 | 0]);
 export const MODS = {
   swift: { n: '빠른 발', d: '걸음이 35% 빠릅니다. 바깥에서 미리 맞이하세요', v: 1.35 },
-  shell: { n: '단단한 껍질', d: '내구도가 35% 높고 수는 적습니다. 광선포탑과 거신이 잘 듣습니다', hp: 1.35, c: .8 },
+  shell: { n: '단단한 껍질', d: '내구도가 35% 높고 수는 적습니다. 광선포탑과 전투 기체가 잘 듣습니다', hp: 1.35, c: .8 },
   swarm: { n: '끝없는 무리', d: '수가 절반 더 많고 약합니다. 방전탑과 화염이 잘 듣습니다', hp: .7, c: 1.5 },
-  spore: { n: '포자 사격', d: '멀리서 쏘는 포자종이 많습니다. 거신으로 먼저 치우세요', mix: { spit: 6, dart: 2, mend: 1 } },
+  spore: { n: '포자 사격', d: '멀리서 쏘는 포자종이 많습니다. 전투 기체로 먼저 치우세요', mix: { spit: 6, dart: 2, mend: 1 } },
   giant: { n: '거목 행렬', d: '덩치 큰 거목종이 앞장섭니다. 화력을 한곳에 모으세요', mix: { siege: 3, ram: 2, shell: 2, burst: 1 }, c: .75 },
   blast: { n: '폭발하는 무리', d: '폭발종이 잔뜩 섞여 옵니다. 멀리서 쏘아 저희끼리 터지게 하세요', mix: { burst: 6, dart: 2, ram: 2 } },
   noble: { n: '정예의 행렬', d: '금빛 정예가 세 배로 옵니다. 정예 둘레의 적은 더 빠릅니다', el: 3 },
@@ -93,7 +93,7 @@ export class Arena extends Sim {
   // 군락을 고리 모양으로 놓는다
   camps() { let i = 0; const a0 = this.seed % 628 / 100; RING.forEach(([n, lo, hi], r) => { for (let k = 0; k < n; k++) { const a = a0 + r * 1.1 + k / n * 6.283 + ((this.seed >> k) % 7 - 3) * .05, d = lo + (this.seed * 7 + i++ * 13) % (hi - lo + 1), x = Math.round(C + Math.cos(a) * d), y = Math.round(C + Math.sin(a) * d); this.camp(x, y, r); } }); }
   camp(x, y, r) { x = Math.max(12, Math.min(W - 13, x)); y = Math.max(12, Math.min(H - 13, y)); for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) if (i * i + j * j < 122) this.land[(y + j) * W + x + i] = 0; const hp = [600, 800, 1100, 1300, 1500, 6000][r], n = { x, y, hp, m: hp, rage: 0 }; if (r === 5) n.big = 1; this.nests.push(n); return n; }
-  // 새 시뮬레이션. cls = 거신의 종류, lv = 위협 단계
+  // 새 시뮬레이션. cls = 전투 기체의 종류, lv = 위협 단계
   static create(seed, cls = 'gun', lv = 0, ut = []) { // ut = 본래 공장에서 연구를 마친 유틸리티
     const s = new Arena(seed), A = s.ar; A.lv = lv; for (const k of ut) A.ut[k] = 1; for (const k in s.stock) s.stock[k] = START[k] || 0; s.won = CASH; for (const o of BASE) s.lend(...o); const [x, y] = s.mechHome(); s.mech = { c: CLS[cls] ? cls : 'gun', q: [], sg: 0, x, y, a: 0, t: 0, hp: 1, up: {}, k: 0, cd: 0, sk: 0, o: null, off: 0 }; s.mech.hp = s.mechStat().hp; s.rebuild(); for (const n of s.nets) n.en = 1e5; s.prep(); s.events = []; for (let i = 0; i < 3; i++) s.breedWild(); return s; }
   // 처음부터 지어져 있는 건물. 부서져도 웨이브가 끝나면 저절로 다시 선다
@@ -104,20 +104,20 @@ export class Arena extends Sim {
   stepGoals() {} stepPast() {} stepAsk() {} stepBrk() {} stepPol() {} stepWood() {} stepDiary() {} stepRegion() {} sendWave() {} sell() { return { n: 0, won: 0 }; } makeCon() { return null; }
   nearNest() { return null; }
 
-  // ---- 거신과 소형 거신 ----
+  // ---- 전투 기체와 소형 전투 기체 ----
   get xm() { return [this.mech, ...this.minis].filter(Boolean); }
   mechs() { return this.xm.filter(m => !m.off); }
   mechCan() { return false; }
   upTime(n) { return Math.round(super.upTime(n) * .4); }
   miniPart() { return Math.min(1, this.fx.ami); }
-  // 소형 거신은 본체의 강화와 숙련도를 그대로 따라간다
+  // 소형 전투 기체는 본체의 강화와 숙련도를 그대로 따라간다
   mechStat(m = this.mech) { const S = super.mechStat(m.mini && this.mech ? { ...m, up: this.mech.up, k: this.mech.k } : m), p = m.mini ? this.miniPart() : 1; S.dmg *= this.fx.am * p; S.hp = Math.round(S.hp * this.fx.ah * p); return S; }
   addMini(quiet) { const i = this.minis.length, [x, y] = this.spot(i); const m = { mini: 1, c: this.mech.c, sg: 0, x, y, a: 0, t: 0, hp: 1, up: this.mech.up, k: 0, cd: i * 7, sk: 0, o: null, off: 0, no: i }; this.minis.push(m); m.hp = this.mechStat(m).hp; if (!quiet) this.events.push({ t: 'amini', x, y, n: i + 1 }); return m; }
   spot(i) { const [x, y] = this.mechHome(); return [x + (i % 2 ? 1 : -1) * (3 + (i >> 1) * 3), y + 1.5 + (i >> 1)]; } // 본부 옆에서 서는 자리
   mechFell(m, f) { const x = this.mech; super.mechFell(m, f); if (m.mini && x) { m.k--; x.k++; } if (this.fx.ae) { const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * this.fx.ae); } }
   stepMech() { for (const m of this.xm) { m.c = this.mech.c; const h = m.mini && !m.off ? this.mechStat(m).hp : 0; if (h && m.mh && h > m.mh) m.hp += h - m.mh; m.mh = h; super.stepMech(m); if (m.off === 0 && m.mini && !m.o && m.fresh) { [m.x, m.y] = this.spot(m.no); m.fresh = 0; } } const r = mechRank(this.mech); if (r > this.ar.rk) { this.ar.rk = r; for (const m of this.mechs()) { const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * .3); } this.events.push({ t: 'arank', n: r, x: this.mech.x, y: this.mech.y }); } }
   downMech(m = this.mech) { super.downMech(m); m.off = this.tick + (m.mini ? 45 : 60) * TPS; m.fresh = 1; }
-  // 명령은 고른 기체들에게 간다. 소형 거신은 본체 양옆에 벌려 선다
+  // 명령은 고른 기체들에게 간다. 소형 전투 기체는 본체 양옆에 벌려 선다
   orderMech(k, x, y) { const who = this.ar.who, L = this.xm.filter(m => !m.off && (who === 'all' || (who === 'mini') === !!m.mini)); if (!L.length) return false; const main = this.mech; let ok = false; for (const m of L) { let [a, b] = [x, y]; if (m.mini) { if (k === 'home') [a, b] = this.spot(m.no); else if (k === 'move') { const s = m.no % 2 ? 1 : -1, g = 3.4 + (m.no >> 1) * 3; a += s * g; b += 1.6; if (this.land[(b | 0) * W + (a | 0)]) [a, b] = [x, y]; } } this.mech = m; ok = super.orderMech(k === 'home' && m.mini ? 'move' : k, a, b) || ok; this.mech = main; } return ok; }
   refitMech() { return { err: '시뮬레이션에서는 종류를 바꿀 수 없습니다' }; }
 
@@ -130,7 +130,7 @@ export class Arena extends Sim {
   redeal() { if (!this.deal || this.won < 400) return false; this.won -= 400; this.dealTraits(true); return true; }
   buyUp(k) { const U = AUP[k], A = this.ar, n = this.aup(k); if (!U) return { err: '없는 강화입니다' }; if (U.max && n >= U.max) return { err: '끝까지 올렸습니다' }; if (A.wk.some(q => q.k === k)) return { err: '이미 올리는 중입니다' }; const c = aupCost(k, n); if (this.won < c) return { err: '돈이 부족합니다. 적과 군락을 잡아 모으세요' }; this.won -= c; const t = aupSec(n) * TPS; A.wk.push({ k, left: t, all: t }); this.rev++; return { ok: 1, sec: aupSec(n) }; }
 
-  // ---- 거신 유틸리티: 여기서는 돈과 시간으로 연구한다. 본래 공장에서 연구했다면 처음부터 쓸 수 있다 ----
+  // ---- 전투 기체 유틸리티: 여기서는 돈과 시간으로 연구한다. 본래 공장에서 연구했다면 처음부터 쓸 수 있다 ----
   utHas(k) { return !!this.ar.ut[k]; }
   buyUt(k) { const U = UTIL[k] || GX[k], A = this.ar, id = 'ut_' + k; if (!U || U.c && GX[k] && U.c !== this.mech.c || this.utHas(k) || A.wk.some(q => q.k === id)) return { err: '이미 연구했습니다' }; if (this.won < U.won) return { err: '돈이 부족합니다. 적과 군락을 잡아 모으세요' }; this.won -= U.won; A.wk.push({ k: id, left: U.lab * TPS, all: U.lab * TPS }); this.rev++; return { ok: 1, sec: U.lab }; }
 
@@ -158,7 +158,7 @@ export class Arena extends Sim {
   plan(w = this.ar.w + 1) { return waveOf(w, this.ar.lv, w === this.ar.w + 1 ? this.ar.mod : null, w === this.ar.w + 1 ? this.ar.fm : formOf(w, 0)); }
   gate(a) { const F = this.flow; for (let k = 0; k < 40; k++) { const b = a + (k % 2 ? 1 : -1) * (k >> 1) * .06, r = 66 - k % 4 * 4, x = Math.round(C + Math.cos(b) * r), y = Math.round(C + Math.sin(b) * r); if (!this.land[y * W + x] && F[(y >> 2) * (W >> 2) + (x >> 2)] !== 65535) return { x, y }; } return { x: Math.round(C + Math.cos(a) * 44), y: Math.round(C + Math.sin(a) * 44) }; }
   prep() { const A = this.ar, w = A.w + 1, K = Object.keys(MODS), a0 = this.rand() * 6.283; A.st = 'prep'; A.t = this.tick + this.prepLen(); A.len = this.prepLen(); A.q = 0; A.mod = w > 1 && (w % 2 === 0 || w > 10) && w !== 10 ? K[this.rand() * K.length | 0] : null; A.fm = formOf(w, this.rand()); const P = this.plan(), g = (a, w) => [0, -w, w].map(d => this.gate(a + d)); A.at = P.fm === 'focus' ? g(a0, .2) : P.fm === 'pincer' ? [...g(a0, .16), ...g(a0 + 3.1416, .16)] : Array.from({ length: P.dir }, (_, k) => this.gate(a0 + k / P.dir * 6.283 + (P.dir < 5 ? this.rand() * .7 : 0))); this.dropCap(); }
-  // 보급 캡슐: 정비할 때마다 바깥에 하나 떨어진다. 거신이 다가가면 연다
+  // 보급 캡슐: 정비할 때마다 바깥에 하나 떨어진다. 전투 기체가 다가가면 연다
   dropCap() { const A = this.ar; for (let i = 0; i < 40; i++) { const a = this.rand() * 6.283, d = 34 + this.rand() * 16, x = C + Math.cos(a) * d | 0, y = C + Math.sin(a) * d | 0; if (this.land[y * W + x] || this.at(x, y) || this.nests.some(n => Math.hypot(n.x - x, n.y - y) < 12)) continue; A.cap = { x, y }; this.finds = [{ x, y, k: 'meteor' }]; this.rev++; return; } }
   pick() { return null; }
   unlockCost() { return {}; }

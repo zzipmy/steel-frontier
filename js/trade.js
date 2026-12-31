@@ -1,4 +1,4 @@
-// 1.10에서 더한 체계: 본부 창고의 물건을 팔아 돈을 벌고, 돈은 거신 강화와 티어 승급에 쓴다. 컨베이어 등급 바꾸기도 여기 있다. sim.js가 Sim에 붙인다
+// 1.10에서 더한 체계: 본부 창고의 물건을 팔아 돈을 벌고, 돈은 전투 기체 강화와 티어 승급에 쓴다. 컨베이어 등급 바꾸기도 여기 있다. sim.js가 Sim에 붙인다
 import { BUILD, RECIPES, ITEMS, TIER } from './data.js';
 
 // 한 개의 값(원). 재료를 가공할수록 재료 값의 합보다 비싸져, 높은 티어의 물건이 같은 설비 시간에 더 많은 돈이 된다
@@ -13,7 +13,7 @@ export const PRICE = {
 };
 export const LADDER = ['belt', 'belt2', 'belt3']; // 컨베이어 등급
 export const TIER_PAY = [0, 800, 2500, 6000, 14000, 45000]; // 티어 1~6으로 올라갈 때 내는 돈
-export const UP_PAY = [150, 300, 700, 1500, 3500]; // 거신 강화 단계 묶음(0~2, 3~5, 6~9, 10~14, 15~)의 첫 단계 값. 묶음 안에서는 한 단계마다 30%씩 는다
+export const UP_PAY = [150, 300, 700, 1500, 3500]; // 전투 기체 강화 단계 묶음(0~2, 3~5, 6~9, 10~14, 15~)의 첫 단계 값. 묶음 안에서는 한 단계마다 30%씩 는다
 export const BUNDLE = 10, sellRate = sec => sec < 5 ? 100 : sec < 10 ? 500 : 1000; // 누르면 10개, 꾹 누르면 초당 몇 개
 export const won = n => Math.floor(n).toLocaleString('ko-KR') + '원';
 
