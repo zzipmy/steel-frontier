@@ -11,7 +11,7 @@ export const gxOf = c => Object.keys(GX).find(k => GX[k].c === c);
 // 불타는 땅: r = 반지름, sec = 남는 시간, near = 이 안이면 새로 만들지 않고 시간만 늘린다, every = 피해를 주는 간격(틱). 드론은 cd틱마다 r2칸 안의 적에게 불을 뿌린다
 export const FIRE = { r: 1.7, sec: 5, near: 1, every: 10, max: 36, cd: 30, r2: 8 };
 export const GunX = {
-  gxLv(m = this.mech) { const k = m && gxOf(m.c); return k && this.utHas(k) ? 1 + (this.mech?.up?.[k] || 0) : 0; }, // 0 = 연구 전
+  gxLv(m = this.mech) { if (m?.mid) return 0; const k = m && gxOf(m.c); return k && this.utHas(k) ? 1 + (this.mech?.up?.[k] || 0) : 0; }, // 0 = 연구 전
   gxVal(m = this.mech) { const l = this.gxLv(m); return l ? GX[gxOf(m.c)].lv[l - 1] : 0; },
   // 불타는 땅은 겹쳐도 가장 센 것 하나만 탄다. 5초면 사라지므로 저장하지 않는다
   ignite(m, x, y, S) {

@@ -2,7 +2,7 @@
 import { BUILD, ENEMY, NEST, TPS } from './data.js';
 import { W, H } from './sim.js';
 import { flowOf } from './tiers.js';
-import { UTIL } from './util.js'; import { GX, gxOf } from './gunx.js';
+import { MID, CTR } from './mids.js'; import { UTIL } from './util.js'; import { GX, gxOf } from './gunx.js';
 const Q = 4, CW = 128;
 
 export const MECH = { n: '전투 기체', tier: 2, cost: { iron: 150, brick: 40, bolt: 80, wire: 80, glass: 20 }, make: 60, hp: 700, dmg: 34, cd: 26, range: 9, v: .085, splash: 1.7, fix: .004, down: 90, refit: 60, line: 3 };
@@ -40,12 +40,12 @@ export const MARK = ['기본형', '강화형', '중장형', '돌격형', '결전
 
 export const Mech = {
   // 지금 움직일 수 있는 기체들. 전투 시뮬레이션에서는 소형 전투 기체가 더해진다
-  mechs() { const m = this.mech; return m && !m.off ? [m] : []; },
+  mechs() { const m = this.mech, L = m && !m.off ? [m] : []; for (const q of this.mids) if (q.st && !q.off) L.push(q); return L; },
   mechNear(x, y, L = this.mechs()) { let b = null, bd = 1e18; for (const m of L) { const d = (m.x - x) ** 2 + (m.y - y) ** 2; if (d < bd) { bd = d; b = m; } } return b; },
   upTime(n) { return upSec(n); },
   mechCan() { return !this.mech && this.tier() >= MECH.tier; },
   // 종류가 없는 기체는 1.6에서 만든 것: 예전 대포 그대로이고, 창에서 무료로 종류를 고를 수 있다
-  mechStat(m = this.mech) { const u = m.up, C = CLS[m.c] || { hp: 1, v: 1, dmg: MECH.dmg, cd: MECH.cd, range: MECH.range, acc: .75, eye: .6, splash: MECH.splash }, z = m.sg >= SIEGE.t ? SIEGE.up : 1, ac = C.acc + (u.aim || 0) * PART.aim.up, sp = this.utOn('spray') ? 1 - this.utPow('spray') : 0, x = this.gxLv(m), xv = this.gxVal(m); return { C, x, out: !x ? 0 : m.c === 'gun' ? C.splash + xv : m.c === 'how' ? C.splash * GX.x_how.wide : 0, pct: !x ? 0 : m.c === 'gun' ? GX.x_gun.ring : xv, acc: Math.min(1, ac) * (sp || 1), crit: sp ? 0 : Math.max(0, ac - 1), splash: C.splash, hp: Math.round(MECH.hp * C.hp * (1 + (u.armor || 0) * PART.armor.up)), dmg: C.dmg * (1 + (u.gun || 0) * PART.gun.up) * (1 + mechRank(m) * .03) * this.bonus.dmg * (1 + this.wide('mech')), cd: C.cd / (1 + (u.rate || 0) * PART.rate.up) / z, range: this.reachOf(m, z > 1) * (sp ? UTIL.spray.range : 1), v: MECH.v * C.v * (1 + (u.leg || 0) * PART.leg.up) * (this.utOn('dash') ? UTIL.dash.v : 1), fix: MECH.fix * (1 + (u.fix || 0) * PART.fix.up) }; },
+  mechStat(m = this.mech) { if (m.mid) return this.midStat(m); const u = m.up, C = CLS[m.c] || { hp: 1, v: 1, dmg: MECH.dmg, cd: MECH.cd, range: MECH.range, acc: .75, eye: .6, splash: MECH.splash }, z = m.sg >= SIEGE.t ? SIEGE.up : 1, ac = C.acc + (u.aim || 0) * PART.aim.up, sp = this.utOn('spray') ? 1 - this.utPow('spray') : 0, x = this.gxLv(m), xv = this.gxVal(m); return { C, x, out: !x ? 0 : m.c === 'gun' ? C.splash + xv : m.c === 'how' ? C.splash * GX.x_how.wide : 0, pct: !x ? 0 : m.c === 'gun' ? GX.x_gun.ring : xv, acc: Math.min(1, ac) * (sp || 1), crit: sp ? 0 : Math.max(0, ac - 1), splash: C.splash, hp: Math.round(MECH.hp * C.hp * (1 + (u.armor || 0) * PART.armor.up)), dmg: C.dmg * (1 + (u.gun || 0) * PART.gun.up) * (1 + mechRank(m) * .03) * this.bonus.dmg * (1 + this.wide('mech')), cd: C.cd / (1 + (u.rate || 0) * PART.rate.up) / z, range: this.reachOf(m, z > 1) * (sp ? UTIL.spray.range : 1), v: MECH.v * C.v * (1 + (u.leg || 0) * PART.leg.up) * (this.utOn('dash') ? UTIL.dash.v : 1), fix: MECH.fix * (1 + (u.fix || 0) * PART.fix.up) }; },
   // 조준기까지 더한 사정거리. far = 다리를 박았을 때의 거리(포격형)
   reachOf(m, dug) { const C = CLS[m.c] || { range: MECH.range, eye: .6 }, e = ((m.mini && this.mech || m).up?.eye || 0) * C.eye; return dug && C.far ? C.far + e * SIEGE.up : C.range + e; },
   mechHome() { return [this.hub.x + 1.5, this.hub.y + 5.5]; },
@@ -60,19 +60,20 @@ export const Mech = {
   dropUp(i) { const Q = this.mech?.q, q = Q?.[i]; if (!q) return false; const last = Q.findLastIndex(o => o.p === q.p), z = Q[last]; for (const k in z.c) this.stock[k] += z.c[k]; this.won += z.w || 0; Q.splice(last, 1); this.rev++; return true; }, // 같은 부위의 마지막 예약부터 취소
   stepUp(m) { const q = m.q?.[0]; if (!q || --q.left > 0) return; m.q.shift(); const a = mechSum(m), h = this.mechStat().hp; m.up[q.p] = (m.up[q.p] || 0) + 1; if (!m.off) m.hp += this.mechStat().hp - h; this.add1('mechup'); this.rev++; const b = mechSum(m); this.events.push({ t: 'mechUp', p: q.p, n: m.up[q.p], arm: ARMS.find(w => a < w.at && b >= w.at)?.n, mk: markOf(m) !== markOf({ up: { gun: a } }) }); },
   // 명령: move 그 자리로, atk 그 자리를 공격, home 본부 옆으로
-  orderMech(k, x, y) { const m = this.mech; if (!m || m.off) return false; if (k === 'home') [x, y] = this.mechHome(); x = Math.max(2, Math.min(W - 3, x)); y = Math.max(2, Math.min(H - 3, y)); m.o = { k, x, y, t: 0 }; m.sk = 0; m._f = null; return true; },
+  orderMech(k, x, y) { return this.mids.some(m => m.st) ? this.orderAll(k, x, y) : this.order1(this.mech, k, x, y); },
+  order1(m, k, x, y) { if (!m || m.off) return false; if (k === 'home') [x, y] = this.mechHome(); x = Math.max(2, Math.min(W - 3, x)); y = Math.max(2, Math.min(H - 3, y)); m.o = { k, x, y, t: 0 }; m.sk = 0; m._f = null; return true; },
   packMech(m = this.mech) { if (!m) return null; const { _f, _sm, rx, ry, ra, ph, tg, o0, rt2, sd, kk, fx, fy, rl, zl, bl, fl, dl, _g, _sm2, _gf, _cf, sel, bk, ms, _tg, _tn, _gr, _ut, _mv, xl, _xd, ...o } = m; if (o.ua) o.ua = { ...o.ua }; if (o.uc) o.uc = { ...o.uc }; return { ...o, up: { ...o.up }, q: (o.q || []).map(q => ({ ...q })) }; },
   // 다른 지역에 도착하면 본부 옆에 함께 내린다. t0 = 떠나온 지역의 시각
-  landMech(t0) { const m = this.mech; if (!m) return; [m.x, m.y] = this.mechHome(); m.o = null; m._f = null; m.sg = 0; if (m.off) m.off += this.tick - t0; m.ft = m.xt = m.hu = m.rt = m.bt = m.zt = m.dt = m.ct = m.lt = -999; m.ua = {}; m.uc = {}; m._tg = m._tn = null; },
+  landMech(t0) { const m = this.mech; this.landMids(t0); if (!m) return; [m.x, m.y] = this.mechHome(); m.o = null; m._f = null; m.sg = 0; if (m.off) m.off += this.tick - t0; m.ft = m.xt = m.hu = m.rt = m.bt = m.zt = m.dt = m.ct = m.lt = -999; m.ua = {}; m.uc = {}; m._tg = m._tn = null; },
   walkMech(m, x, y, v) { // 물과 암벽은 돌아가고, 건물은 넘어간다
     const f = m._f ||= flowOf(this.land, m.o.x / Q | 0, m.o.y / Q | 0), cx = m.x / Q | 0, cy = m.y / Q | 0, c = f[cy * CW + cx]; let tx = x, ty = y;
     if (c > 1 && c !== 65535) { let b = c; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = cx + i, d = cy + j; if (a < 0 || d < 0 || a >= CW || d >= CW || i && j && (f[cy * CW + a] === 65535 || f[d * CW + cx] === 65535)) continue; const q = f[d * CW + a]; if (q < b) { b = q; tx = a * Q + 2; ty = d * Q + 2; } } }
     const d = Math.hypot(tx - m.x, ty - m.y); if (d < .02) return; const x0 = m.x, y0 = m.y, u = m.ht; m.ht = -99; this.walk(m, tx, ty, Math.min(v, d)); m.ht = u; m.go = Math.hypot(m.x - x0, m.y - y0) > .003 ? 1 : 0; },
-  mechFell(m, f) { m.k++; if (m.c === 'flame') { const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * CLS.flame.heal); } }, // 기체가 적을 쓰러뜨렸을 때
+  mechFell(m, f) { if (!f.ch || (m.kc = (m.kc || 0) + 1) % 4 === 0) m.k++; /* 반격 무리는 수가 많아 네 마리를 하나로 센다 */ if (m.c === 'flame') { const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * CLS.flame.heal); } }, // 기체가 적을 쓰러뜨렸을 때
   mechHit(m, x, y, r, d, r2 = 0, p = 0) { // 둘레의 적과 군락에 피해. 맞힌 것이 있으면 true. r2 = 넓어진 바깥 범위, p = 그곳의 피해 비율
     let n = 0; for (const f of this.prey()) if (f.hp > 0) { const e = Math.hypot(f.x - x, f.y - y) - (f.df ? .5 : 0); if (e >= r && e >= r2) continue; this.hit(f, e < r ? d : d * p); n = 1; if (f.hp <= 0) this.mechFell(m, f); }
     for (const q of [...this.nests]) { const e = Math.hypot(q.x + .5 - x, q.y + .5 - y) - 1; if (e >= r && e >= r2) continue; this.mechNest(m, q, e < r ? d : d * p); n = 1; } return n; },
-  mechNest(m, q, d) { const b = q.hp; this.hurtNest(q, d); if (q.hp <= 0 && b > 0) { m.k += 10; this.mechFell(m, q); } },
+  mechNest(m, q, d) { const b = q.hp; this._mb = 1; this.hurtNest(q, d); this._mb = 0; if (q.hp <= 0 && b > 0) { m.k += 10; this.mechFell(m, q); } },
   mechHurt(d, by, m = this.mech) { if (!m || m.off) return; m.hp -= d; m.hu = this.tick; if (by && by.hp > 0) { if (m.c === 'flame') { m.bk = this.tick; this.hit(by, d * CLS.flame.back); if (by.hp <= 0) this.mechFell(m, by); } if (this.fx.thorn) this.hit(by, this.fx.thorn * this.bonus.dmg); } if (m.hp <= 0) this.downMech(m); },
   biteMech(f, E, m) { if (E.boom) return this.pop(f, 1); f.cd = E.range ? 36 : 20; f.bt = this.tick; this.mechHurt(f.dm || E.dmg, f, m); },
   // 주포 한 발. 빗나가면 겨눈 곳에서 벗어난 자리에 떨어진다
@@ -100,10 +101,10 @@ export const Mech = {
     // 고정 포격: 멈춘 채 쏠 것이 있으면 3초에 걸쳐 다리를 박고, 움직이려면 3초에 걸쳐 푼다
     if (how && dig !== null) { if (dig < 0 && m.sg > 0) m.sg--; else if (dig > 0 && m.sg < SIEGE.t && ++m.sg === SIEGE.t) S = this.mechStat(m); } else if (how) { if (!still) { if (m.sg > 0) m.sg--; } else if (m.sg < SIEGE.t && m.as !== 0 && (aim || m.sg > 0 || T % 10 === 0 && (this.nearFoe(m.x, m.y, this.siegeR(m)[1]) || this.nests.some(n => Math.hypot(n.x + .5 - m.x, n.y + .5 - m.y) < this.siegeR(m)[1])))) { m.sg++; if (m.sg === SIEGE.t) S = this.mechStat(m); } else if (m.as === 0 && m.sg > 0) m.sg--; } const busy = how && m.sg > 0 && m.sg < SIEGE.t; // 바꾸는 동안에는 쏘지 않는다
     // 주포: 강제공격 자리가 닿으면 그곳을, 아니면 닿는 적과 군락을 스스로 쏜다
-    if (aim && Math.hypot(aim.x - m.x, aim.y - m.y) > S.range + .3) aim = null; aim ||= this.lockOn(m, S);
+    if (aim && Math.hypot(aim.x - m.x, aim.y - m.y) > S.range + .3) aim = null; if (aim && this.ctr.L.length && m.tg?.rage != null) { const f = this.nearFoe(m.x, m.y, Math.min(S.range, CTR.near)); if (f) aim = null; } /* 군락을 치는 중에도 반격 무리가 다가오면 그쪽부터 쏜다 */ aim ||= this.lockOn(m, S);
     // 상체는 다리와 상관없이 겨눈 쪽으로 돌고, 겨눌 것이 없어지면 잠시 뒤에 걷는 쪽을 본다. 조준이 맞았을 때만 쏜다
     const B0 = TORSO[m.c] || TORSO.old; let off = 0; if (aim) m.lt = T; if (aim || m.go && T - (m.lt ?? -999) > TORSO.back) { const d = bend(m.t, aim ? Math.atan2(aim.x - m.x, aim.y - m.y) : m.a), s = Math.max(-B0.turn, Math.min(B0.turn, d)); m.t = bend(0, m.t + s); off = Math.abs(d - s); }
-    if (aim && m.cd <= 0 && !busy && off < B0.fit) { if (m.cd < -1) m.cd = 0; this.mechFire(m, S, aim); } else if (m.cd < 0) m.cd = 0; if (m.c === 'gun' || m.c === 'how') this.stepEscort(m, S); else if (S.x && m.c === 'flame') this.stepFlare(m, S);
+    if (aim && m.cd <= 0 && !busy && off < B0.fit) { if (m.cd < -1) m.cd = 0; this.mechFire(m, S, aim); } else if (m.cd < 0) m.cd = 0; if (m.mid) return; if (m.c === 'gun' || m.c === 'how') this.stepEscort(m, S); else if (S.x && m.c === 'flame') this.stepFlare(m, S);
     // 단계를 쌓으면 달리는 무기
     const W1 = S.dmg / S.C.dmg * MECH.dmg, N = mechSum(m), [R, F, B] = ARMS, foe = this.prey().length || aim; if (foe) {
       if (N >= R.at && T - (m.rt ?? -999) >= R.cd) { const L = this.prey().filter(f => f.hp > 0 && Math.hypot(f.x - m.x, f.y - m.y) < 9 + R.more).slice(0, 3); if (!L.length && aim) L.push(aim); if (L.length) { m.rt = T; m.rl = L.map(f => [f.x, f.y]); for (const [x, y] of m.rl) { this.mechHit(m, x, y, R.r, W1 * R.mul); this.events.push({ t: 'blast', x, y, s: .7 }); } } }
@@ -121,8 +122,8 @@ export const Mech = {
     const m = this.mechNear(f.x, f.y); if (!m) return false; const d = Math.hypot(m.x - f.x, m.y - f.y), r = (E.range || 0) + 1.8; if (d > 9 || f.tg && this.ents.get(f.tg)) return false; f.a = Math.atan2(m.x - f.x, m.y - f.y);
     if (d <= r) { if (f.cd <= 0) this.biteMech(f, E, m); return true; } this.walk(f, m.x, m.y, E.v); return true; },
   // 호위 드론: 맴돌며 가볍게 쏘고, 6초마다 가까운 적 하나를 반드시 얼린다 (2~5초)
-  escorts(m = this.mech) { const n = mechSum(m); return (n >= 24 ? 3 : n >= 12 ? 2 : 1) + (m?.c === 'how' ? DRONE2.how : 0); },
+  escorts(m = this.mech) { if (m?.mid) return 0; const n = mechSum(m); return (n >= 24 ? 3 : n >= 12 ? 2 : 1) + (m?.c === 'how' ? DRONE2.how : 0); },
   stepEscort(m, S) { const T = this.tick, D = DRONE2; if (!this.prey().length || T % 4) return; if (T - (m.dt ?? -999) >= D.cd) { const L = this.prey().filter(f => f.hp > 0 && Math.hypot(f.x - m.x, f.y - m.y) < D.r).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)); if (L.length) { const G = Array.from({ length: this.escorts(m) }, (_, i) => L[i % L.length]); m.dt = T; m.dl = G.map(f => [f.x, f.y]); for (const f of G) { if (f.hp <= 0) continue; this.hit(f, S.dmg / S.C.dmg * D.base * D.mul); if (f.hp <= 0) this.mechFell(m, f); } } }
     if (m.c === 'gun' && T - (m.ct ?? -999) >= D.cool) { const f = this.nearFoe(m.x, m.y, D.near); if (f && !f.df) { m.ct = T; f.fz = T + D.ice[0] + Math.floor(this.rand() * (D.ice[1] - D.ice[0] + 1)); this.events.push({ t: 'ice', x: f.x, y: f.y }); } } },
-  downMech(m = this.mech) { m.hp = 0; m.off = this.tick + Math.min(300, MECH.down + mechSum(m) * 3) * TPS; m.o = null; m.tg = null; m.sg = 0; this.events.push({ t: 'mechDown', x: m.x, y: m.y }); this.add1('mechdown'); this.rev++; },
+  downMech(m = this.mech) { if (m.mid) { m.hp = 0; m.off = this.tick + MID.down * TPS; m.o = null; m.tg = null; this.events.push({ t: 'midDown', no: m.no, x: m.x, y: m.y }); this.rev++; return; } m.hp = 0; m.off = this.tick + Math.min(300, MECH.down + mechSum(m) * 3) * TPS; m.o = null; m.tg = null; m.sg = 0; this.events.push({ t: 'mechDown', x: m.x, y: m.y }); this.add1('mechdown'); this.rev++; },
 };

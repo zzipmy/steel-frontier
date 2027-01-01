@@ -9,7 +9,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = u => u * 
 export const ring = t => t < CUE.hit ? 40 : 34.5 - 32 * clamp((t - CUE.hit) / (CUE.end - CUE.hit)) ** .9;
 
 export function stage(seed, diff, { foes = 240 } = {}) {
-  const s = new Sim(seed, diff); s.nests = []; s.finds = []; s.wild = []; s.nextWild = s.nextWave = s.nextCon = 1e12; s.story = () => false; s.order = () => {}; for (const b in BUILD) if (b !== 'hub' && !BUILD[b].junk) s.builds.add(b); for (const r in RECIPES) s.recipes.add(r); for (const t in TECHS) if (!TECHS[t].rep && !TECHS[t].ore) s.applyTech(t, true); for (const k in s.stock) s.stock[k] = 1e7;
+  const s = new Sim(seed, diff); s.nests = []; s.finds = []; s.mids = []; s.wild = []; s.nextWild = s.nextWave = s.nextCon = 1e12; s.story = () => false; s.order = () => {}; for (const b in BUILD) if (b !== 'hub' && !BUILD[b].junk) s.builds.add(b); for (const r in RECIPES) s.recipes.add(r); for (const t in TECHS) if (!TECHS[t].rep && !TECHS[t].ore) s.applyTech(t, true); for (const k in s.stock) s.stock[k] = 1e7;
   const P = (t, x, y, d = 0, r) => { const q = s.place(t, C + x, C + y, d); if (!q.id) return null; if (r) s.setRecipe(q.id, r); return s.ents.get(q.id); };
   // 본부로 모이는 네 갈래 줄과 양옆의 설비. 재료는 가득 채워 두어 쉬지 않고 돈다
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], MAKE = [['furnace2', 'iron'], ['asm2', 'bolt'], ['furnace3', 'copper'], ['asm3', 'wire'], ['furnace2', 'steel']];

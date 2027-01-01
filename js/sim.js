@@ -1,6 +1,6 @@
 // 시뮬레이션. 화면 코드와 완전히 분리되어 있고 초당 20번 고정 간격으로 돈다.
 import { HAND, WARTIER, WARWAIT, REST, ITEMS, RECIPES, BUILD, FUEL, START, MILESTONES, TECHS, CART, diffOf, ENEMY, UNLOCK, FINDR, DRY, POL, OVER, DAY, ORE_CRUDE, ORE_VENT, NEST, SCEN, MKUP, RICHX, TPS } from './data.js';
-import { More, nestHp, condable } from './more.js'; import { EXPO, paint, expoTick } from './zones.js'; import { Care, canOver, fixCost, scrap, pastCpu } from './care.js'; import { Traits, NOFX, owedTraits } from './traits.js'; import { Field } from './field.js'; import { Buffs } from './buff.js'; import { Mech } from './mech.js'; import { GunX } from './gunx.js'; import { Util } from './util.js'; import { Breed } from './breed.js'; import { War, techSec } from './war.js'; import { Trade } from './trade.js'; import { Horde } from './horde.js'; import { Capital, seatCapital } from './capital.js'; import { Late } from './late.js'; import { Tiers, MAPV, layOres, flowOf, oreItem, isRich, to11 } from './tiers.js'; export { nestHp, condable, canOver, fixCost, scrap };
+import { Mids } from './mids.js'; import { More, nestHp, condable } from './more.js'; import { EXPO, paint, expoTick } from './zones.js'; import { Care, canOver, fixCost, scrap, pastCpu } from './care.js'; import { Traits, NOFX, owedTraits } from './traits.js'; import { Field } from './field.js'; import { Buffs } from './buff.js'; import { Mech } from './mech.js'; import { GunX } from './gunx.js'; import { Util } from './util.js'; import { Breed } from './breed.js'; import { War, techSec } from './war.js'; import { Trade } from './trade.js'; import { Horde } from './horde.js'; import { Capital, seatCapital } from './capital.js'; import { Late } from './late.js'; import { Tiers, MAPV, layOres, flowOf, oreItem, isRich, to11 } from './tiers.js'; export { nestHp, condable, canOver, fixCost, scrap };
 
 export const SAVE_VERSION = 13;
 export const W = 512, H = 512;
@@ -74,7 +74,7 @@ export class Sim {
     this.builds = new Set([...START.builds]); this.recipes = new Set(START.recipes);
     this.level = 0; this.given = {}; this.over = false; this.shells = 0; this.cpu = 0; this.nextBrk = 0; this.lastBk = -1;
     this.choice = null; this.nets = []; this.dirty = true; this.rev = 0; this.events = []; this.trait = {}; this.picks = []; this.deal = null; this.dealN = 0; this.fx = NOFX(); this.dark = false;
-    this.buffs = []; this.bfs = new Set(); this.bfT = null; this.arc = { n: 2, at: 0, st: 0, day: 0, rec: {} }; this.mech = null; this.hz = this.freshHz(); this.vt = this.freshVt(); this.works = []; this.ocs = 0; this.guards = []; this.shots = []; this.burns = []; this.efly = []; this.hotN = []; this.defA = []; this.diary = null; this.plantWood(); this.hub = this.add('hub', (W >> 1) - 1, (H >> 1) - 1, 0); this.makeFlow(); this.fortAll();
+    this.buffs = []; this.bfs = new Set(); this.bfT = null; this.arc = { n: 2, at: 0, st: 0, day: 0, rec: {} }; this.mech = null; this.hz = this.freshHz(); this.vt = this.freshVt(); this.works = []; this.ocs = 0; this.guards = []; this.shots = []; this.burns = []; this.efly = []; this.hotN = []; this.defA = []; this.diary = null; this.plantWood(); this.hub = this.add('hub', (W >> 1) - 1, (H >> 1) - 1, 0); this.makeFlow(); this.fortAll(); this.seatMids();
   }
 
   // ---- 배치 ----
@@ -129,7 +129,7 @@ export class Sim {
   place(type, x, y, dir = 0) {
     if (!this.builds.has(type)) return { err: '아직 개발되지 않았습니다' };
     const old = this.at(x, y);
-    if (old && old.type === type && (isBelt(type) || kind(type) === 'split' && BUILD[type].rot)) { if (old.dir === dir) return { id: old.id, same: 1 }; const was = old.dir; old.dir = dir; this.dirty = true; this.rev++; return { id: old.id, turned: was }; }
+    if (old && old.type === type && (isBelt(type) || kind(type) === 'split' && BUILD[type].rot)) { if (old.dir === dir) return { id: old.id, same: 1 }; const was = old.dir; this.faceTo(old, dir); this.dirty = true; this.rev++; return { id: old.id, turned: was }; }
     const bad = this.check(type, x, y); if (bad) return { err: bad };
     const k = this.afford(type); if (k) return { err: `${ITEMS[k].n} 부족` };
     let removed = null, keep = null, q = null;
@@ -144,7 +144,7 @@ export class Sim {
   }
   move(id, x, y, dir) {
     const err = this.moveErr(id, x, y); if (err) return { err }; const e = this.ents.get(id), was = { move: id, x: e.x, y: e.y, dir: e.dir }; for (const [i, j] of this.cells(e.type, e.x, e.y)) this.grid[j * W + i] = 0;
-    e.x = x; e.y = y; if (BUILD[e.type].rot) e.dir = dir; for (const [i, j] of this.cells(e.type, x, y)) this.grid[j * W + i] = id; if (kind(e.type) === 'miner') { const o = this.oreUnder(x, y, e.type); if (o.k !== e.ore?.k) e.prog = 0; e.ore = o; } if (kind(e.type) === 'pump') e.rate = this.pumpRate(e.type, x, y); if (kind(e.type) === 'geo') e.vn = this.srcN(e.type, x, y); if (kind(e.type) === 'pipe') { this.syncStores(); e.fk = null; e.fa = 0; e.fnet = null; } this.railDirty = true; this.dirty = true; this.rev++; return { id, was };
+    e.x = x; e.y = y; if (BUILD[e.type].rot) this.faceTo(e, dir); for (const [i, j] of this.cells(e.type, x, y)) this.grid[j * W + i] = id; if (kind(e.type) === 'miner') { const o = this.oreUnder(x, y, e.type); if (o.k !== e.ore?.k) e.prog = 0; e.ore = o; } if (kind(e.type) === 'pump') e.rate = this.pumpRate(e.type, x, y); if (kind(e.type) === 'geo') e.vn = this.srcN(e.type, x, y); if (kind(e.type) === 'pipe') { this.syncStores(); e.fk = null; e.fa = 0; e.fnet = null; } this.railDirty = true; this.dirty = true; this.rev++; return { id, was };
   }
   snap(e) { const { type, x, y, dir } = e, o = { type, x, y, dir }; for (const k of OPTS) if (e[k] != null) o[k] = structuredClone(e[k]); return o; }
   // 제조 항목, 속도, 거르기, 우선 방향, 보관 한도를 한꺼번에 적용한다
@@ -179,7 +179,9 @@ export class Sim {
     for (const v of [e.inv, e.outv]) if (v) for (const k in v) g(k, v[k]);
     for (const f of e.fl || []) if (f.n) g(f.k, f.n); if (kind(e.type) === 'miner' && e.out) g(e.last || e.ore.k, e.out);
   }
-  rotate(id) { const e = this.ents.get(id); if (!e || !BUILD[e.type].rot) return false; e.dir = (e.dir + 1) % 4; if (e.type === 'mrg' && e.pri >= 0) e.pri = (e.pri + 1) % 4; this.dirty = true; this.rev++; return true; }
+  // 방향을 바꾸면 분배기의 거르기 방향과 우선 방향도 함께 돈다. 그대로 두면 입력 쪽을 가리켜 줄이 멈춘다
+  faceTo(e, d) { const t = (d - e.dir + 4) % 4; e.dir = d; if (t && kind(e.type) === 'split') for (const k of ['fdir', 'pri']) if (e[k] != null && e[k] >= 0) e[k] = (e[k] + t) % 4; }
+  rotate(id) { const e = this.ents.get(id); if (!e || !BUILD[e.type].rot) return false; this.faceTo(e, (e.dir + 1) % 4); this.dirty = true; this.rev++; return true; }
   setRecipe(id, r) {
     const e = this.ents.get(id); if (!e || kind(e.type) !== 'craft') return false;
     if (r && (RECIPES[r].by !== BUILD[e.type].by || !this.recipes.has(r))) return false;
@@ -329,7 +331,7 @@ export class Sim {
   fitDir(type, x, y, dir) { const lo = this.bonus.quad ? 0 : 1, u = this.at(x, y), f = this.flows(x, y, u?.id); let b = dir, bs = 1e9; for (let d = 0; d < 4; d++) { const e = { type, dir: d, lo }, o = outDirs(e); let c = 0; for (const i of f.ins) if (!inAt(e, i)) c += 10; for (const i of f.outs) if (!o.includes(i)) c += 10; for (const i of f.near) if (o.includes(i)) c -= .3; if (u && isBelt(u.type) && u.dir === d) c -= 1; if (f.ins.includes(d)) c -= .5; if (d === dir) c -= .2; if (c < bs) { bs = c; b = d; } } return b; }
   misfit(e) { const f = this.flows(e.x, e.y, e.id), o = outDirs(e); return f.ins.filter(d => !inAt(e, d)).length + f.outs.filter(d => !o.includes(d)).length; }
   // 줄을 이은 뒤 방향이 어긋나 있으면, 모든 줄이 맞는 방향이 있을 때만 돌린다. 돌렸으면 전 방향을 돌려준다
-  refit(id) { const e = this.ents.get(id); if (!e || kind(e.type) !== 'split' || e.type === 'split' || !this.misfit(e)) return null; const d = this.fitDir(e.type, e.x, e.y, e.dir), was = e.dir; if (d === was) return null; e.dir = d; if (this.misfit(e)) { e.dir = was; return null; } this.dirty = true; this.rev++; return was; }
+  refit(id) { const e = this.ents.get(id); if (!e || kind(e.type) !== 'split' || e.type === 'split' || !this.misfit(e)) return null; const d = this.fitDir(e.type, e.x, e.y, e.dir), was = e.dir; if (d === was) return null; e.dir = d; if (this.misfit(e)) { e.dir = was; return null; } if (e.type === 'spl' && [e.fdir, e.pri].some(v => v != null && v >= 0 && !outDirs(e).includes(v))) { e.dir = was; this.faceTo(e, d); } this.dirty = true; this.rev++; return was; }
   // 옛 사방 분배기: 하는 일이 완전히 같을 때만 새 분배기나 결합기로 바꾼다
   modern(e) { const ins = [], arm = []; for (let d = 0; d < 4; d++) { if (this.sends(this.at(e.x - DX[d], e.y - DY[d]), e.x, e.y, d)) ins.push(d); for (const r of [1, 2]) { const a = this.at(e.x - DX[d] * r, e.y - DY[d] * r); if (a && kind(a.type) === 'arm' && a.dir === d && BUILD[a.type].reach1 === r) arm.push(d); } } const outs = this.links(e).join(), t0 = e.type, d0 = e.dir; if (!this.bonus.quad) e.lo = 1;
     for (const t of ['spl', 'mrg']) for (let d = 0; d < 4; d++) { e.type = t; e.dir = d; if ([...ins, ...arm].every(i => inAt(e, i)) && this.links(e).join() === outs && !(t === 'mrg' && e.flt)) { if (t === 'mrg') { e.wt4 = [-9, -9, -9, -9]; e.sv = [0, 0, 0, 0]; delete e.pri; delete e.lo; } this.dirty = true; return true; } } e.type = t0; e.dir = d0; delete e.lo; return false; }
@@ -347,7 +349,7 @@ export class Sim {
     const pos = new Map(); this.belts = order; this.jams = []; order.forEach((b, i) => pos.set(b.id, i));
     const U = all.filter(e => e.type === 'under').sort((a, b) => (a.x - b.x) * (DX[a.dir] || 0) + (a.y - b.y) * (DY[a.dir] || 0)); // 지하 통로 짝짓기: 진행 방향 순서로 입구, 출구
     for (const e of U) { e.mode = 'in'; e.pair = null; e.dist = 1; }
-    for (let d = 0; d < 4; d++) for (const e of U.filter(e => e.dir === d).sort((a, b) => (a.x - b.x) * DX[d] + (a.y - b.y) * DY[d])) { if (e.mode === 'out') continue; for (let i = 1; i <= BUILD.under.span; i++) { const o = this.at(e.x + DX[d] * i, e.y + DY[d] * i); if (o?.type === 'under' && o.dir === d) { if (o.mode === 'in') { o.mode = 'out'; e.pair = o; e.dist = i; } break; } } }
+    for (let d = 0; d < 4; d++) for (const e of U.filter(e => e.dir === d).sort((a, b) => (a.x - b.x) * DX[d] + (a.y - b.y) * DY[d])) { if (e.mode === 'out') continue; for (let i = 1; i <= BUILD.under.span; i++) { const o = this.at(e.x + DX[d] * i, e.y + DY[d] * i); if (o?.type === 'under' && o.dir === d) { if (o.mode === 'in') { o.mode = 'out'; e.pair = o; e.dist = i; for (const q of o.q.splice(0)) this.stock[q.k] += q.n || 1; /* 입구였다가 출구가 되면 안에 남은 물건은 본부로 */ } break; } } }
     for (const b of this.belts) { // 어느 줄을 이어받는지 정한다. 뒤에서 오는 줄이 없고 옆 하나만 있으면 곡선
       const F = this.feeders(b); b.in = F[0]?.f ?? -1; b.curve = b.in >= 0 && F[0].w < 2 ? b.in : (b.dir + 2) % 4; for (const q of F) if (q !== F[0] && q.w < 2) this.jams.push({ b, m: q.m, f: q.f });
     }
@@ -440,7 +442,7 @@ export class Sim {
       case 'split': if (e.hi) for (let z = 0; z < 3 && e.q.length; z++) this.stepSplit(e); else this.stepSplit(e); break;
       case 'cross': for (let d = 0; d < 4; d++) { const q = e.q[d]; for (let z = e.hi ? 3 : 1; z-- > 0 && q[0] && q[0].t <= this.tick && this.push(e.x, e.y, d, q[0].k, -1, 15, q[0].n);) q.shift(); } break;
     }
-    if (this.railDirty || this.carts.length) this.stepCarts(); if (this.tick % 5 === 0) this.stepOrders(); if (this.fly.length) this.stepFly(); if (this.tick % 20 === 0) { for (const e of this.conds) this.judge(e); this.stepRegion(); this.stepCap(); this.stepBrk(); this.stepBuff(); if (this.works.length || this.ocs) this.stepWorks(); if (this.hz.cur) this.stepHorde(); if (this.tick % 40 === 0) { this.stepPast(); this.stepAsk(); } if (this.tick % 40 === 0) this.stepGoals(); } this.stepHand(); if (this.tick % 40 === 0) { this.stepPol(); this.stepWood(); if (this.tick % 120 === 0) this.stepDiary(); } this.stepWar(); this.stepWild(); if (this.mech) this.stepMech(); this.stepNests();
+    if (this.railDirty || this.carts.length) this.stepCarts(); if (this.tick % 5 === 0) this.stepOrders(); if (this.fly.length) this.stepFly(); if (this.tick % 20 === 0) { for (const e of this.conds) this.judge(e); this.stepRegion(); this.stepCap(); this.stepBrk(); this.stepBuff(); if (this.works.length || this.ocs) this.stepWorks(); if (this.hz.cur) this.stepHorde(); if (this.tick % 40 === 0) { this.stepPast(); this.stepAsk(); } if (this.tick % 40 === 0) this.stepGoals(); } this.stepHand(); if (this.tick % 40 === 0) { this.stepPol(); this.stepWood(); if (this.tick % 120 === 0) this.stepDiary(); } this.stepWar(); this.stepWild(); if (this.mech) this.stepMech(); if (this.mids.length) this.stepMids(); this.stepNests();
     if (this.tick % (TPS * 5) === 0) { this.hist.push(this.recent); this.histU.push(this.recU); this.recent = {}; this.recU = {}; if (this.hist.length > 12) this.hist.shift(); if (this.histU.length > 12) this.histU.shift(); // 최근 1분
       let s = 0, d = 0, en = 0, cap = 0; for (const n of this.nets) { s += n.sup; d += n.dem; en += n.en; cap += n.batts.length * BUILD.batt.cap; } this.ph.push([Math.round(s), Math.round(d), cap ? Math.round(en / cap * 100) : -1]); if (this.ph.length > 120) this.ph.shift(); // 최근 10분 전력
       if (this.tick % (TPS * 60) === 0) { const sum = l => { const o = {}; for (const h of l) for (const k in h) o[k] = Math.round(((o[k] || 0) + h[k]) * 100) / 100; return o; }; this.mh.push({ m: sum(this.hist), u: sum(this.histU) }); if (this.mh.length > 30) this.mh.shift(); } }
@@ -633,7 +635,7 @@ export class Sim {
     const d = e.dir, dst = this.at(e.x + DX[d] * R, e.y + DY[d] * R);
     if (e.ph === HALF) {
       if (!dst) return; let ok; const m = this.bonus.pair ? Math.min(2, e.n || 1) : 1;
-      if (isBelt(dst.type)) ok = this.dropMid(dst, e.k, m); else ok = this.push(e.x + DX[d] * (R - 1), e.y + DY[d] * (R - 1), d, e.k, -1, 15, m);
+      if (isBelt(dst.type)) ok = this.dropMid(dst, e.k, m); else if (this.pour(e, dst)) return; else ok = this.push(e.x + DX[d] * (R - 1), e.y + DY[d] * (R - 1), d, e.k, -1, 15, m);
       if (ok) { if (e.n > m) e.n -= m; else { e.k = null; e.n = 1; e.ph++; } } return;
     }
     if (e.hd) return; const src = this.at(e.x - DX[d] * R, e.y - DY[d] * R); if (!src || !dst) return;
@@ -642,6 +644,8 @@ export class Sim {
     else { const box = kind(src.type) === 'chest' || src.type === 'pad' || src.sm === 'drop', v = src.outv || (box ? src.inv : null); if (v) for (const i in v) if (v[i] > 0 && (!F || i === F) && !ITEMS[i].fl && ok(i)) { e.n = Math.min(v[i], Math.max(this.bonus.stack, this.bonus.pair ? 2 : 1)); v[i] -= e.n; if (box && !v[i]) delete v[i]; k = i; break; } }
     if (k) { e.k = k; e.ph = 1; }
   }
+  // 든 재료를 설비와 연구소에 한꺼번에 놓는다. 하나씩 놓다가 가득 차면 팔이 막혀, 그 팔이 가져와야 할 다른 재료까지 영영 못 온다. 제조 항목이 바뀌어 쓸모없어진 재료는 본부로 돌려준다
+  pour(e, dst) { const k = e.k, t = kind(dst.type); if (t !== 'craft' && t !== 'lab') return false; const q = t === 'lab' ? ITEMS[k].lab && 2 : dst.recipe && RECIPES[dst.recipe].in[k]; if (q) { if ((dst.inv[k] || 0) >= (q * 2 + 2) * 2) return false; dst.inv[k] = (dst.inv[k] || 0) + (e.n || 1); } else if (t === 'craft' && dst.recipe) this.stock[k] += e.n || 1; else return false; e.k = null; e.n = 1; e.ph++; return true; }
   dropMid(b, k, n = 1) { const P = 120; let i = 0; while (i < b.items.length && b.items[i].p > P) i++; if (i > 0 && b.items[i - 1].p - P < GAP) return false; if (i < b.items.length && P - b.items[i].p < GAP) return false; b.items.splice(i, 0, n > 1 ? { k, p: P, o: P, f: -1, n } : { k, p: P, o: P, f: -1 }); return true; }
   stepSplit(e) {
     if (!e.q.length) return;
@@ -664,7 +668,7 @@ export class Sim {
     if (this.dirty || this.late) this.rebuild(); this.syncStores();
     const ents = [...this.ents.values()].map(e => { const o = { ...e }; for (const k of ['net', 'w', 'curve', 'load', 'on', 'hit', 'st', 'pair', 'aim', 'ft', 'fd', 'nest', '_s', '_a', '_g', 'fnet', 'fns', 'up', 'arc', 'rate', 'nb', '_m', '_dm', '_dk', 'wn', 'bc', '_t', 'inc', 'to', 'in', 'hi']) delete o[k]; if (o.items) o.items = o.items.map(i => i.n > 1 ? [i.k, i.p, i.f, i.n] : [i.k, i.p, i.f]); return o; });
     const { seed, diff, tick, nextId, stock, made, level, given, over, shells, cpu, nextBrk, lastBk, choice, finds, hist, histU, mh, ph, nests, foes, wave, nextWave, pend, emit, rc, tech, tp, hand, handP, lost, rep, nextGrab, carts, orders, fly, region, other, ship, expH, expR, impA, medal, won, perk, mis, cnt, con, nextCon, lastCon, scen, scenT, over2, fight, calmed, trait, picks, deal, dealN, mv, wild, nextWild, kits, handF } = this;
-    return { v: SAVE_VERSION, mj: 1, drillOff: this.drillOff, buffs: this.buffs, arc: this.arc, hz: this.hz, vt: this.vt, mech: this.packMech(), works: this.works.map(w => ({ ...w })), wd: this.packWood(), diary: this.diary, handF, sm: this.sm, mv, wild: wild.map(({ rx, ry, ra, ...f }) => f), nextWild, kits, seed, diff, region, other, ship, expH, expR, impA, medal, won, perk, mis, cnt, con, nextCon, lastCon, scen, scenT, over2, fight, calmed, trait, picks, deal, dealN, rep, nextGrab, carts: carts.map(({ rx, ry, ra, tr, n0, ar, o, _s, _l, ...c }) => c), orders, fly, nests, foes, wave, nextWave, pend, emit, rc, pol: [...this.pol].flatMap((v, i) => v ? [i, v] : []), tech, tp, hand, handP, lost, techs: [...this.techs], used: [...this.used].flatMap(t => [t, this.amt[t]]), tick, nextId, stock, made, level, given, over, shells, cpu, nextBrk, lastBk, choice, finds, hist, histU, mh, ph, builds: [...this.builds], recipes: [...this.recipes], ents };
+    return { v: SAVE_VERSION, mj: 1, drillOff: this.drillOff, buffs: this.buffs, arc: this.arc, hz: this.hz, vt: this.vt, mech: this.packMech(), mids: this.packMids(), who: this.who, ctr: this.ctr, works: this.works.map(w => ({ ...w })), wd: this.packWood(), diary: this.diary, handF, sm: this.sm, mv, wild: wild.map(({ rx, ry, ra, ...f }) => f), nextWild, kits, seed, diff, region, other, ship, expH, expR, impA, medal, won, perk, mis, cnt, con, nextCon, lastCon, scen, scenT, over2, fight, calmed, trait, picks, deal, dealN, rep, nextGrab, carts: carts.map(({ rx, ry, ra, tr, n0, ar, o, _s, _l, ...c }) => c), orders, fly, nests, foes, wave, nextWave, pend, emit, rc, pol: [...this.pol].flatMap((v, i) => v ? [i, v] : []), tech, tp, hand, handP, lost, techs: [...this.techs], used: [...this.used].flatMap(t => [t, this.amt[t]]), tick, nextId, stock, made, level, given, over, shells, cpu, nextBrk, lastBk, choice, finds, hist, histU, mh, ph, builds: [...this.builds], recipes: [...this.recipes], ents };
   }
   static load(raw) {
     const d = migrate(raw), s = new this(d.seed, d.diff, d.region, d.mv || 1); for (const t of d.techs) if (TECHS[t]?.ore) s.expose(TECHS[t].ore); s.ents.clear(); s.grid.fill(0); for (let i = 0; i < d.used.length; i += 2) { s.amt[d.used[i]] = d.used[i + 1]; s.used.add(d.used[i]); }
@@ -674,11 +678,11 @@ export class Sim {
     for (const o of d.ents) { if (!BUILD[o.type]) continue; const x = structuredClone(o); if (x.items) x.items = x.items.map(([k, p, f, n]) => n > 1 ? { k, p, o: p, f, n } : { k, p, o: p, f }); s.add(o.type, o.x, o.y, o.dir, x); }
     for (let i = 0; i < d.pol.length; i += 2) s.pol[d.pol[i]] = d.pol[i + 1];
     for (const e of s.ents.values()) { if (kind(e.type) === 'miner') e.ore = s.oreUnder(e.x, e.y, e.type); if (e.type === 'hub') s.hub = e; if (e.hp < BUILD[e.type].hp) s.hurt.add(e.id); if (e.bf) s.bfs.add(e.id); } s.bfSum(); s.reapply(d.techs); for (let i = 0; i < Math.min(s.level, MILESTONES.length); i++) { MILESTONES[i].builds.forEach(b => s.builds.add(b)); MILESTONES[i].recipes.forEach(r => s.recipes.add(r)); }
-    for (const e of s.ents.values()) if (e.type === 'mrg') delete e.lo; s.nextId = d.nextId; if (!d.mj) s.joinFix(); for (const e of s.ents.values()) if (e.type === 'split') s.modern(e); if (s.bonus.quad) for (const e of s.ents.values()) delete e.lo; s.nextId = d.nextId; s.rebuild(); s.ocs = 1; s.lateCap(); s.fortAll(true); return s;
+    for (const e of s.ents.values()) if (e.type === 'mrg') delete e.lo; s.nextId = d.nextId; if (!d.mj) s.joinFix(); for (const e of s.ents.values()) if (e.type === 'split') s.modern(e); if (s.bonus.quad) for (const e of s.ents.values()) delete e.lo; s.nextId = d.nextId; s.rebuild(); s.ocs = 1; s.lateCap(); s.fortAll(true); s.loadMids(d); return s;
   }
 }
 for (const k in More) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k);
-Object.assign(Sim.prototype, More); for (const M of [Util, Breed, GunX]) { for (const k in M) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, M); } for (const k in Care) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, Care); for (const k in Traits) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, Traits); for (const k in Tiers) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, Tiers); for (const k in Field) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, Field); for (const M of [Buffs, Mech, War, Horde, Trade, Capital, Late]) { for (const k in M) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, M); }
+Object.assign(Sim.prototype, More); for (const M of [Util, Breed, GunX]) { for (const k in M) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, M); } for (const k in Care) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, Care); for (const k in Traits) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, Traits); for (const k in Tiers) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, Tiers); for (const k in Field) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, Field); for (const M of [Buffs, Mech, War, Horde, Trade, Capital, Late, Mids]) { for (const k in M) if (k in Sim.prototype) throw new Error('이름 겹침: ' + k); Object.assign(Sim.prototype, M); }
 // 저장 형식이 바뀌면 여기에 v1 -> v2 변환을 추가한다.
 export function migrate(d) { if (!d || typeof d !== 'object' || !d.ents) throw new Error('저장 데이터가 아닙니다'); if (d.v < 2) throw new Error('0.1 버전의 저장은 재료 체계가 달라 불러올 수 없습니다'); if (d.v > SAVE_VERSION) throw new Error('더 새로운 버전의 저장입니다');
   if (d.v === 2) d = { ...d, v: 3, pol: [], pend: null, emit: 0, nextWave: Math.max(d.nextWave, d.tick + 6000), nests: d.nests.map(n => ({ ...n, rage: 0 })) }; // 0.2 저장: 공해 0에서 시작

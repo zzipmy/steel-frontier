@@ -3,7 +3,7 @@ import { ITEMS, RECIPES, BUILD, MILESTONES, DRONE, PAD, BOOST, NEST, KIT, SCEN, 
 import { MISSIONS, PERKS, SUPPLY, CON } from './goals.js'; import { perkSec } from './war.js';
 import { Sim, W, H, DX, DY, kind, minerOut, ORES } from './sim.js';
 const sum = o => { let n = 0; for (const k in o) n += o[k]; return n; };
-export const SHARED = ['techs', 'recipes', 'builds', 'level', 'given', 'rep', 'tp', 'tech', 'over', 'shells', 'cpu', 'choice', 'made', 'medal', 'won', 'perk', 'mis', 'cnt', 'scen', 'con', 'nextCon', 'trait', 'picks', 'deal', 'dealN', 'kits', 'diary', 'arc', 'mech', 'works', 'hz', 'vt', 'sm']; // 두 지역이 함께 쓰는 진행 상황
+export const SHARED = ['techs', 'recipes', 'builds', 'level', 'given', 'rep', 'tp', 'tech', 'over', 'shells', 'cpu', 'choice', 'made', 'medal', 'won', 'perk', 'mis', 'cnt', 'scen', 'con', 'nextCon', 'trait', 'picks', 'deal', 'dealN', 'kits', 'diary', 'arc', 'mech', 'mids', 'who', 'ctr', 'works', 'hz', 'vt', 'sm']; // 두 지역이 함께 쓰는 진행 상황
 export const More = {
   D() { return diffOf(this.diff); },
   total() { return this.tick + (this.other?.tick || 0); }, // 두 지역을 합친 플레이 시간
