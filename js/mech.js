@@ -8,7 +8,7 @@ const Q = 4, CW = 128;
 export const MECH = { n: '전투 기체', tier: 2, cost: { iron: 150, brick: 40, bolt: 80, wire: 80, glass: 20 }, make: 60, hp: 700, dmg: 34, cd: 26, range: 9, v: .085, splash: 1.7, fix: .004, down: 90, refit: 60, line: 3 };
 // 종류: 처음 만들 때 고르며 주포와 패시브를 정한다. acc = 명중률, eye = 조준기 한 단계의 사정거리
 export const CLS = {
-  flame: { n: '화염형', g: '화염방사기', w: '근거리', hp: 1.2, v: 1.15, dmg: 12.5, cd: 5, range: 4.6, acc: 1, eye: .2, cone: .46, back: .35, heal: .012, d: '앞쪽 부채꼴의 적을 한꺼번에 태웁니다. 항상 맞습니다.', p: [['반사 장갑', '받은 피해의 35%를 때린 적에게 돌려줍니다'], ['잔불 흡수', '적을 쓰러뜨릴 때마다 내구도 1.2%를 되찾습니다']] },
+  flame: { n: '화염형', g: '화염방사기', w: '근거리', hp: 1.2, v: 1.15, dmg: 12.5, cd: 5, range: 4.6, acc: 1, eye: .2, cone: .46, back: .35, heal: .012, d: '앞쪽 부채꼴의 적을 한꺼번에 태웁니다. 항상 맞습니다.', p: [['반사 장갑', '받은 피해의 35%를 때린 적에게 돌려줍니다'], ['잔불 흡수', '적을 쓰러뜨릴 때마다 내구도 1.2%를 되찾습니다. 반격 무리에서는 0.4%입니다']] },
   gun: { n: '기총형', g: '기관총', w: '중거리', hp: 1.2, v: 1, dmg: 15, cd: 5, range: 9.5, acc: .8, eye: .5, splash: 1, d: '한 마리씩 빠르게 쏩니다. 명중률 80%로 시작합니다.', p: [['호위 드론', '작은 드론이 맴돌며 다가오는 적을 쏩니다. 강화를 쌓으면 세 대까지 늘어납니다'], ['냉각탄', '드론이 6초마다 가까운 적 하나를 반드시 얼립니다. 2초에서 5초 동안 멈춥니다']] },
   how: { n: '포격형', g: '곡사포', w: '장거리', hp: 1, v: .85, dmg: 170, cd: 120, range: 15, far: 22, acc: .55, eye: 1, splash: 3.3, d: '아주 멀리 큰 포탄을 쏩니다. 매우 느리고 명중률 55%로 시작합니다.', p: [['고정 포격(시즈 모드)', '멈춰서 3초 동안 다리를 박으면 연사가 30% 빨라지고 사정거리가 15칸에서 22칸으로 늘어납니다. 다시 움직일 때 푸는 데 3초가 걸립니다'], ['넓은 폭발', '빗나간 포탄도 떨어진 자리의 적에게 피해를 줍니다'], ['호위 드론', '작은 드론 두 대가 맴돌며 가까이 온 적을 쏩니다. 다리를 박는 동안에도 쏘며, 강화를 쌓으면 네 대까지 늘어납니다']] },
 };
@@ -16,12 +16,12 @@ export const SIEGE = { t: 60, up: 1.3 }, DRONE2 = { r: 7, cd: 16, mul: .45, cool
 export const upSec = n => Math.min(180, 15 + n * 9); // n단계에서 다음 단계로 올리는 시간(초)
 // 부위마다 단계를 쌓는다. up = 한 단계의 효과, max가 없으면 끝없이 올린다. mat = 단계 묶음(0~2, 3~5, 6~9, 10~14, 15~)별 재료
 export const PART = {
-  gun:   { n: '주포', d: '피해 +20%', up: .2, mat: [{ iron: 40, bolt: 30 }, { steel: 30, bolt: 60 }, { steel: 60, motor: 12 }, { frame: 6, chip: 8 }, { alloy: 12, chip: 20 }] },
-  armor: { n: '장갑', d: '내구도 +20%', up: .2, mat: [{ iron: 50, brick: 30 }, { steel: 35, brick: 60 }, { steel: 60, concrete: 60 }, { frame: 6, concrete: 160 }, { alloy: 14, frame: 8 }] },
-  rate:  { n: '장전 장치', d: '발사 속도 +10%', up: .1, max: 20, mat: [{ copper: 40, wire: 40 }, { bearing: 14, wire: 80 }, { motor: 14, bearing: 30 }, { servo: 6, board: 16 }, { servo: 16, chip: 20 }] },
-  aim:   { n: '조준 보정', d: '명중률 +4%p', up: .04, max: 15, mat: [{ glass: 20, bolt: 40 }, { glass: 40, bearing: 16 }, { board: 12, glass: 60 }, { chip: 8, board: 20 }, { chip: 22, servo: 10 }] },
-  leg:   { n: '다리', d: '이동 속도 +10%', up: .1, max: 10, mat: [{ iron: 40, bolt: 40 }, { bearing: 14, bolt: 60 }, { motor: 14, steel: 40 }, { servo: 6, frame: 4 }, { servo: 16, frame: 8 }] },
-  eye:   { n: '조준기', d: '사정거리 +0.6칸', up: .6, max: 10, mat: [{ glass: 24, wire: 40 }, { glass: 50, wire: 90 }, { glass: 80, board: 12 }, { chip: 8, glass: 140 }, { chip: 24, resin: 40 }] },
+  gun:   { n: '주포', d: '피해 +20%', up: .2, mat: [{ iron: 40, bolt: 30 }, { steel: 30, bolt: 60 }, { steel: 60, motor: 12 }, { frame: 4, chip: 8, steel: 50 }, { alloy: 12, chip: 14, bolt: 200 }] },
+  armor: { n: '장갑', d: '내구도 +20%', up: .2, mat: [{ iron: 50, brick: 30 }, { steel: 35, brick: 60 }, { steel: 40, concrete: 120 }, { frame: 4, concrete: 160, brick: 120 }, { alloy: 10, concrete: 160, brick: 100 }] },
+  rate:  { n: '장전 장치', d: '발사 속도 +10%', up: .1, max: 20, mat: [{ copper: 40, wire: 40 }, { bearing: 10, wire: 80, bolt: 40 }, { motor: 14, bearing: 20, bolt: 80 }, { servo: 6, board: 16 }, { servo: 8, chip: 14, bolt: 200 }] },
+  aim:   { n: '조준 보정', d: '명중률 +4%p', up: .04, max: 15, mat: [{ glass: 20, bolt: 40 }, { glass: 30, bearing: 10, bolt: 60 }, { board: 12, glass: 40, bolt: 80 }, { chip: 8, board: 20 }, { chip: 22, servo: 10 }] },
+  leg:   { n: '다리', d: '이동 속도 +10%', up: .1, max: 10, mat: [{ iron: 40, bolt: 40 }, { bearing: 10, bolt: 80 }, { motor: 14, steel: 40 }, { servo: 6, frame: 4 }, { servo: 16, frame: 8 }] },
+  eye:   { n: '조준기', d: '사정거리 +0.6칸', up: .6, max: 10, mat: [{ glass: 24, wire: 40 }, { glass: 30, wire: 90, bolt: 60 }, { glass: 50, board: 12, bolt: 80 }, { chip: 8, glass: 140 }, { chip: 24, resin: 40 }] },
   fix:   { n: '수리 장치', d: '스스로 고치는 속도 +30%', up: .3, max: 15, mat: [{ copper: 40, bolt: 30 }, { steel: 20, wire: 90 }, { motor: 10, board: 10 }, { cell: 14, board: 20 }, { cell: 40, chip: 16 }] },
 };
 // 단계를 모두 더한 수가 at에 이르면 무기가 저절로 달린다
@@ -69,7 +69,7 @@ export const Mech = {
     const f = m._f ||= flowOf(this.land, m.o.x / Q | 0, m.o.y / Q | 0), cx = m.x / Q | 0, cy = m.y / Q | 0, c = f[cy * CW + cx]; let tx = x, ty = y;
     if (c > 1 && c !== 65535) { let b = c; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = cx + i, d = cy + j; if (a < 0 || d < 0 || a >= CW || d >= CW || i && j && (f[cy * CW + a] === 65535 || f[d * CW + cx] === 65535)) continue; const q = f[d * CW + a]; if (q < b) { b = q; tx = a * Q + 2; ty = d * Q + 2; } } }
     const d = Math.hypot(tx - m.x, ty - m.y); if (d < .02) return; const x0 = m.x, y0 = m.y, u = m.ht; m.ht = -99; this.walk(m, tx, ty, Math.min(v, d)); m.ht = u; m.go = Math.hypot(m.x - x0, m.y - y0) > .003 ? 1 : 0; },
-  mechFell(m, f) { if (!f.ch || (m.kc = (m.kc || 0) + 1) % 4 === 0) m.k++; /* 반격 무리는 수가 많아 네 마리를 하나로 센다 */ if (m.c === 'flame') { const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * CLS.flame.heal); } }, // 기체가 적을 쓰러뜨렸을 때
+  mechFell(m, f) { if (!f.ch || (m.kc = (m.kc || 0) + 1) % 4 === 0) m.k++; /* 반격 무리는 수가 많아 네 마리를 하나로 센다 */ if (m.c === 'flame') { const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * CLS.flame.heal * (f.ch ? CTR.heal : 1)); } }, // 기체가 적을 쓰러뜨렸을 때
   mechHit(m, x, y, r, d, r2 = 0, p = 0) { // 둘레의 적과 군락에 피해. 맞힌 것이 있으면 true. r2 = 넓어진 바깥 범위, p = 그곳의 피해 비율
     let n = 0; for (const f of this.prey()) if (f.hp > 0) { const e = Math.hypot(f.x - x, f.y - y) - (f.df ? .5 : 0); if (e >= r && e >= r2) continue; this.hit(f, e < r ? d : d * p); n = 1; if (f.hp <= 0) this.mechFell(m, f); }
     for (const q of [...this.nests]) { const e = Math.hypot(q.x + .5 - x, q.y + .5 - y) - 1; if (e >= r && e >= r2) continue; this.mechNest(m, q, e < r ? d : d * p); n = 1; } return n; },

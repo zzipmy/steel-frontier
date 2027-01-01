@@ -5,6 +5,7 @@ import { W, H } from './sim.js';
 import { flowOf } from './tiers.js';
 
 export const CAPXY = [482, 30], CAPR = 19, LAST = TIER.length; // 자리, 둘레를 비우는 반지름, 껍질이 뚫리는 티어
+export const CAPMIN = 120; // 수도의 내구도가 다 차는 데 드는 시간(초)만큼만 깎인다. 모아 둔 20%를 빼면 아무리 강해도 1분 반은 걸린다
 export const SHELLED = .03, SHELLMIN = .5; // 마지막 티어 전에는 피해의 3%만 들어가고, 내구도가 절반 아래로 내려가지 않는다
 // 티어마다의 수도. hp 내구도, 나머지는 war.js의 RANK와 같은 뜻. wall = 성벽 수, col = 거느리는 군락 수, gap = 새 군락을 내는 간격(분), from = 새 군락이 본부에 다가올 수 있는 거리(칸)
 export const CAPT = [null,

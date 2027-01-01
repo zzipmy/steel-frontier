@@ -34,7 +34,7 @@ export function setupMid(X) {
       case 'midUp': V.wave(e.x, e.y, e.first ? 5 : 3, .6); V.boom(e.x, e.y, e.first ? 2.4 : 1.4); X.sfx(e.first ? 'level' : 'put'); navigator.vibrate?.(e.first ? 50 : 15); X.toast(e.first ? `${name(e.no)}가 다시 움직입니다. 이제 전투 기체와 함께 명령을 받습니다` : `${name(e.no)}가 다시 일어났습니다`); if (X.sheet?.k === 'mech') X.redraw(); return true;
       case 'midDown': V.blast(e.x, e.y, 2.2); X.sfx('boom'); X.toast(`${name(e.no)}가 쓰러졌습니다. ${MID.down}초 뒤에 스스로 일어납니다`); return true;
       case 'ctr': V.burstFx(e.x, e.y, 1.5); V.wave(e.x, e.y, 7, .8); X.sfx('warn'); navigator.vibrate?.(60); X.toast(`${e.s === 4 ? '군락의 반격' : `군락 내구도 ${e.s * 25}%, 다시 반격`}: 적 ${e.n}마리가 쏟아집니다`); return true;
-      case 'ctrEnd': X.sfx('find'); X.toast(`${e.n}마리를 ${e.sec}초 만에 잡았습니다. ${e.m > e.was ? `다음 무리는 ${e.next}마리로 늘어납니다` : e.m < e.was ? `다음 무리는 ${e.next}마리로 줄어듭니다` : `다음 무리도 ${e.next}마리입니다`}`); return true; }
+      case 'ctrEnd': X.sfx('find'); X.toast(`${e.n}마리를 ${e.sec}초 만에 잡았습니다. ${e.m > e.was ? `다음 무리는 ${e.next}마리로 늘어납니다` : e.m < e.was ? `다음 무리는 ${e.next}마리로 줄어듭니다` : `다음 무리도 ${e.next}마리입니다`}${e.p > e.p0 ? '. 한 마리 한 마리도 더 강해집니다' : ''}`); return true; }
     return false; }
   const tick = () => { if (X.sheet?.k !== 'mech') return; for (const m of S().mids) { const e = document.getElementById('mds' + m.no), t = state(m); if (e && e.textContent !== t) e.textContent = t; } };
   const tags = (ax, bx, ay, by) => S().region || S().ar ? [] : S().mids.filter(m => m.x > ax && m.x < bx && m.y > ay && m.y < by && (!m.st || m.off)).map(m => ({ id: 'w' + m.no, x: m.x, y: m.y - 2, h: m.st ? name(m.no) : `고장 난 ${name(m.no)}`, c: 'tg' }));
