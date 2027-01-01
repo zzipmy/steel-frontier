@@ -78,9 +78,14 @@ const wreck = n => { let h = n * 97; const r = () => (h = (h * 73 + 41) % 1009) 
 const hub5 = [[HB(1, .32, 1, .93), '#8b7a5c', 0, .16, 0], [B(.8, .04, .8), '#2a2118', 0, .33, 0]];
 const hub4 = [[HB(1.12, .34, 1.12, .93), '#76828a', 0, .17, 0], [B(.94, .04, .94), '#1d2224', 0, .35, 0], ...bolts(.44, .37)];
 const tip = (out, side) => { const a = [0, -H, Math.PI, H][side] + (out ? 0 : Math.PI), r = .315, X = [0, r, 0, -r][side], Z = [-r, 0, r, 0][side], one = (c, y, k) => { const at = d => [X - Math.sin(a) * d, y, Z - Math.cos(a) * d]; return [[new T.CylinderGeometry(.2 * k, .2 * k, .04, 3).rotateY(Math.PI), c, ...at(.03), 0, a, 0], [B(.11 + (k - 1) * .35, .04, .16 + (k - 1) * .2), c, ...at(-.12), 0, a, 0]]; }; return [...one('#f4f1e8', .385, 1.3), ...one(out ? '#f0700f' : '#1f7fe6', .405, 1)]; };
+// 자기부상 컨베이어: 은빛 난간과 푸른 코일. q는 꺾이는 쪽
+const maglev = q => { const S = '#d3dade', K = '#2a5f86', rl = (x, z, w, d) => [[B(w, .2, d), S, x, .1, z], [B(w * .5, .03, d * (d > .2 ? 1 : .5)), '#7fd0f5', x, .21, z]], L = [[B(q ? 1 : .86, .08, 1), '#20282e', 0, .04, 0], [B(.34, .035, q ? .34 : 1), K, 0, .083, 0]];
+  if (!q) { for (const z of [-.25, .25]) L.push([B(.72, .03, .14), '#5b6a72', 0, .08, z]); return [...L, ...rl(-.45, 0, .1, 1), ...rl(.45, 0, .1, 1)]; }
+  return [...L, [B(.34, .035, .34), K, 0, .083, -.33], [B(.34, .035, .34), K, q * .33, .083, 0], ...rl(-.45 * q, 0, .1, 1), ...rl(0, .45, 1, .1), ...rl(.45 * q, -.45, .1, .1)]; };
 export const bodyGeo = {
   wreck1: wreck(1), wreck2: wreck(2), wreck3: wreck(3), wreck4: wreck(4),
   belt: merge([[B(.86, .1, 1), C.black, 0, .05, 0], rail(-.45, 0, .09, 1), rail(.45, 0, .09, 1)]),
+  belt4: merge(maglev(0)), belt4_r: merge(maglev(1)), belt4_l: merge(maglev(-1)),
   belt_r: merge([[B(1, .1, 1), C.black, 0, .05, 0], rail(-.45, 0, .09, 1), rail(0, .45, 1, .09), rail(.45, -.45, .1, .1)]),
   belt_l: merge([[B(1, .1, 1), C.black, 0, .05, 0], rail(.45, 0, .09, 1), rail(0, .45, 1, .09), rail(-.45, -.45, .1, .1)]),
   under: merge([[B(.86, .1, 1), C.black, 0, .05, 0], [B(.12, .42, 1), C.steel, -.44, .21, 0], [B(.12, .42, 1), C.steel, .44, .21, 0], [HB(1, .12, .6, .9), C.petrol, 0, .46, -.2], [B(.7, .3, .04), '#000000', 0, .26, .06], ...mark(-.2, .53)]),
@@ -177,7 +182,7 @@ export const partGeo = {
   tk2: merge([...tkCab(C.red), ...box('#9c4632', '#6d2c20')]),
   tk3: merge([...tkCab('#d6d3c4'), [Cy(.23, .23, .8, 14), '#b9bfc0', 0, .47, -.2, H], [Cy(.235, .235, .05, 14), C.red, 0, .47, -.42, H], [Cy(.235, .235, .05, 14), C.red, 0, .47, .02, H], [B(.2, .04, .5), C.dark, 0, .71, -.2]]),
   howz: merge([[HB(1.1, .5, 1.3, .85), '#5d6650', 0, .9, -.1], [Cy(.17, .2, 2.1, 14), C.dark, 0, 1.42, .95, 1.1], [Cy(.22, .22, .3, 14), C.black, 0, 1.87, 1.84, 1.1], [B(.3, .4, .6), C.panel2, -.42, 1.2, 0], [B(.3, .4, .6), C.panel2, .42, 1.2, 0]]),
-  chev: chev('#5a6469'), chev2: chev('#a9583f'), chev3: chev('#4fa3a0'), parm: merge([[Cy(.15, .15, .5, 10), '#6f7c7f', 0, .21, -.27, H], [Cy(.2, .2, .06, 10), '#59666a', 0, .21, -.47, H]]),
+  chev4: merge([[B(.3, .012, .1), '#8fdcff', 0, .128, .02], [B(.2, .012, .3), '#3f9fd8', 0, .126, -.16]]), wake: merge([[B(.13, .03, .5), '#bfeaff', 0, 0, -.34], [B(.07, .02, .5), '#5fb4e8', 0, 0, -.76]]), chev: chev('#5a6469'), chev2: chev('#a9583f'), chev3: chev('#4fa3a0'), parm: merge([[Cy(.15, .15, .5, 10), '#6f7c7f', 0, .21, -.27, H], [Cy(.2, .2, .06, 10), '#59666a', 0, .21, -.47, H]]),
   beam: merge([[B(.3, .22, 2.3), C.rust, 0, 0, 0], [HB(.36, .7, .34, .7), C.dark, 0, -.1, -1.2], [B(.5, .5, .3), C.dark, 0, 0, 1.1]]), bolt: merge([[B(.05, .05, 1), '#bfe9ff', 0, 0, .5]]), fan: merge([0, 1, 2, 3].map(i => [B(.1, .04, 1.2), C.pale, 0, 0, 0, 0, i * .785])),
   drill2: merge([[Cy(.34, .34, 1, 14), C.steel, 0, .75, 0], [Co(.62, .6, 12), '#5c6468', 0, .28, 0, Math.PI], [B(1.3, .14, .22), C.dark, 0, .62, 0], [B(.22, .14, 1.3), C.dark, 0, .62, 0], [Cy(.42, .42, .2, 14), C.red, 0, 1.3, 0]]), sel: chev('#eaf6ee'),
   boom: boom(.92, C.petrol2), boom_long: boom(1.86, C.red), boom_fast: boom(.92, C.pale),

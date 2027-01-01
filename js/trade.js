@@ -11,7 +11,7 @@ export const PRICE = {
   chip: 100, dock: 1250, shell: 130, m_speed: 380, m_save: 320, m_prod: 560, // 티어 4~5
   titan: 20, alloy: 38, s_deep: 46, rcore: 470, thorium: 90, rod: 350, gate: 3100, // 티어 5~6
 };
-export const LADDER = ['belt', 'belt2', 'belt3']; // 컨베이어 등급
+export const LADDER = ['belt', 'belt2', 'belt3', 'belt4']; // 컨베이어 등급
 export const TIER_PAY = [0, 800, 2500, 6000, 14000, 45000]; // 티어 1~6으로 올라갈 때 내는 돈
 export const UP_PAY = [150, 300, 700, 1500, 3500]; // 전투 기체 강화 단계 묶음(0~2, 3~5, 6~9, 10~14, 15~)의 첫 단계 값. 묶음 안에서는 한 단계마다 30%씩 는다
 export const BUNDLE = 10, sellRate = sec => sec < 5 ? 100 : sec < 10 ? 500 : 1000; // 누르면 10개, 꾹 누르면 초당 몇 개
