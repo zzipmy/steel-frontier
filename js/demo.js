@@ -126,5 +126,5 @@ export function practice(seed = 1) {
     for (let j = 0; j < 4; j++) { const y = -121 + j * 13; K.forEach(([r, ...k], i) => { const x = -149 + i * 5; k.forEach((q, u) => { const h = P('chest', x + u, y + 1); h.sup = [q]; h.inv = { [q]: 400 }; P('arm_fast', x + u, y + 2, 2); }); const e = P('asm3', x, y + 3, 0, r); P('arm_fast', x + 3, y + 4, 1); if (i < 3) P('belt', x + 4, y + 4, 1); P('pole', x + 3, y + 2); P('pole', x + 2, y + 7); const b = P('beacon', x, y + 7); for (let q = 0; q < 2; q++) s.setMod(b.id, 'm_speed'); }); P('pole2', -152, y + 7); P('pole2', -131, y + 8); }
     L('belt2', [-130, -117], [-130, -60], [-98, -60]); for (let i = 0; i < 4; i++) { const x = -124 + i * 7; P('pad', x, -65); P('arm_fast', x + 1, -61, 0); P('arm_fast', x + 2, -61, 0); P('pole2', x + 5, -63); } for (const x of [-128, -127, -126]) P('arm_fast', x, -59, 0);
     towers([-100, -117], [-78, -117], [-100, -96], [-120, -117], [-62, -117], [-131, -62], [-90, -60]); }
-  s.rebuild(); for (const n of s.nets) if (n.batts.length) n.en = Math.max(n.en || 0, 30000); s.bad = bad; return s;
+  s.rebuild(); for (const n of s.nets) if (n.batts.length) n.en = Math.max(n.en || 0, 30000); for (const e of s.ents.values()) if (e.type === 'spl' && !(e.x < c - 80 && e.y > c + 60)) e.bm = 2; /* 겹친 줄이 분배기에서 풀려 막히지 않게 묶음째 나눈다. 아홉 갈래 견본은 하나씩 고르게 흐르도록 단일 처리로 둔다 */ s.bad = bad; return s;
 }

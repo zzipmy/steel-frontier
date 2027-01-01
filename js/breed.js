@@ -6,7 +6,7 @@ export const Breed = {
   // 정예로 만든다
   ennoble(f) { f.el = 2; f.hp = Math.round(f.hp * NOBLE.hp); f.mh = f.hp; f.dm = +((f.dm || ENEMY[f.t].dmg) * NOBLE.dmg).toFixed(1); return f; },
   // 치유종은 1초마다 둘레의 적을 고치고, 정예는 둘레의 적을 빠르게 한다
-  aura(f, E) { const T = this.tick; if ((T + f.id) % 20) return; const R = E.heal ? 5.5 : NOBLE.r; let n = 0; for (const o of this.prey()) { if (o === f || o.df || o.hp <= 0 || Math.hypot(o.x - f.x, o.y - f.y) > R) continue; if (f.el === 2) o.ral = T + 24; if (E.heal) { const m = o.mh || ENEMY[o.t].hp; if (o.hp < m) { o.hp = Math.min(m, o.hp + m * E.heal * (o.t === 'queen' ? .25 : 1)); n = 1; } } } if (n) f.hl = T; },
+  aura(f, E) { const T = this.tick; if ((T + f.id) % 20) return; const R = E.heal ? 5.5 : NOBLE.r; let n = 0; for (const o of this.prey()) { if (o === f || o.df || o.hp <= 0 || Math.hypot(o.x - f.x, o.y - f.y) > R) continue; if (f.el === 2) o.ral = T + 24; if (E.heal && o.t !== 'mend') { /* 저희끼리는 고치지 못한다: 둘만 남으면 끝나지 않는다 */ const m = o.mh || ENEMY[o.t].hp; if (o.hp < m) { o.hp = Math.min(m, o.hp + m * E.heal * (o.t === 'queen' ? .25 : 1)); n = 1; } } } if (n) f.hl = T; },
   // 폭발종: at = 닿아서 터짐(건물과 기체가 다친다). 총에 맞아 터지면 곁의 적이 다친다
   pop(f, at) {
     const E = ENEMY[f.t], R = E.boom, D = f.dm || E.dmg; if (f.bx) return; f.bx = 1; this.events.push({ t: 'blast', x: f.x, y: f.y, s: .9 });

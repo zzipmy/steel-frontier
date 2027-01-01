@@ -161,8 +161,8 @@ export const MILESTONES = [
   { n: '궤도 정거장', need: { dock: 14 }, builds: [], recipes: [], end: 2, d: '정거장 모듈 14기를 완성하면 궤도에 정거장이 섭니다.' },
   { n: '원정 준비', need: { dock: 4, chip: 60, concrete: 300 }, builds: ['pad', 'geo'], recipes: ['titan'], go: 1, d: '정거장을 발판 삼아 두 번째 지역으로 떠날 배를 꾸립니다. 티타늄 탐사 연구를 마쳐야 떠날 수 있습니다.' },
   { n: '고원 정착', need: { titan: 200 }, builds: [], recipes: ['alloy', 's_deep'], reg: 1, d: '적색 고원의 티타늄 광맥은 군락이 지킵니다. 포탑을 전진시켜 길을 열고 티타늄을 캐서 녹이세요. 지도 창에서 지역을 옮깁니다.' },
-  { n: '내열 산업', need: { alloy: 800 }, builds: [], recipes: ['rcore', 'gate'], reg: 1, d: '황무지에서 만든 강재를 발사대로 실어 와 내열 합금을 만드세요.' },
-  { n: '항성 관문', need: { gate: 30 }, builds: [], recipes: [], end: 3, reg: 1, d: '관문 모듈 30기를 완성하면 별 사이의 문이 열립니다. 관문 하나에 정거장 모듈이 하나씩 들어가니 황무지에서 만들어 발사대로 실어 오세요.' },
+  { n: '내열 산업', need: { alloy: 600 }, builds: [], recipes: ['rcore', 'gate'], reg: 1, d: '황무지에서 만든 강재를 발사대로 실어 와 내열 합금을 만드세요.' },
+  { n: '항성 관문', need: { gate: 20 }, builds: [], recipes: [], end: 3, reg: 1, d: '관문 모듈 20기를 완성하면 별 사이의 문이 열립니다. 관문 하나에 정거장 모듈이 하나씩 들어가니 황무지에서 만들어 발사대로 실어 오세요.' },
 ];
 
 // need = 시편 한 벌의 종류, n개 만큼 반복, t = 한 벌당 초
@@ -219,13 +219,14 @@ export const TECHS = {
   turb:   { n: '가스 발전', need: ['s_mat', 's_mec', 's_chem'], u: 50, t: 10, builds: ['turb'], pre: ['chem'], d: '정제 가스로 전기 260을 만드는 터빈' },
   belt3:  { n: '초고속 물류', need: ['s_mat', 's_mec', 's_chem'], u: 50, t: 10, builds: ['belt3'], pre: ['fast', 'chem'], d: '세 배 빠른 컨베이어' },
   belt4:  { n: '자기부상 물류', need: ['s_ele', 's_chem', 's_deep'], u: 70, t: 12, builds: ['belt4'], pre: ['belt3'], d: '기본보다 네 배 빠른 자기부상 컨베이어. 분배기, 결합기, 교차로, 지하 통로도 이 줄에 닿으면 함께 빨라짐' },
-  pair:   { n: '두 개 묶음 집기', need: [], tier: 5, pay: { bolt: 500, wire: 500, board: 100 }, won: 5000, u: 1, t: 21, pair: 1, pre: ['fast', 'chem'], d: '지어 둔 모든 로봇팔이 한 번에 두 개까지 집고, 컨베이어에는 두 개를 한 자리에 겹쳐 놓음. 같은 줄로 두 배까지 나름. 시편 대신 본부 창고의 재료와 돈을 냄' },
+  pair:   { n: '묶음 집기', need: [], tier: 3, pay: { bolt: 500, wire: 500, board: 100 }, won: 5000, u: 1, t: 21, pair: 1, pre: ['stack'], d: '지어 둔 모든 로봇팔이 컨베이어에 묶음째 내려놓고 묶음째 집음. 지나가는 낱개 위에도 얹음. 묶는 수는 묶음 운반 1, 2, 3을 따라 두 개, 네 개, 다섯 개. 시편 대신 본부 창고의 재료와 돈을 냄' },
   labs2:  { n: '시험 자동화 2', need: ['s_mat', 's_ele', 's_chem'], u: 60, t: 10, lab: .7, pre: ['labs', 'chem'], d: '연구 속도 70% 추가 증가' },
   dmg3:   { n: '탄두 개량 3', need: ['s_mat', 's_mec', 's_ele'], u: 70, t: 10, dmg: .6, pre: ['dmg2', 'chem'], d: '포탑과 방전탑 피해 60% 추가 증가' },
   drill3: { n: '채굴 효율 3', need: ['s_mat', 's_mec', 's_ele'], u: 80, t: 10, drill: .5, pre: ['drill2', 'chem'], d: '50% 더 채굴' },
   feed:   { n: '탄약 이송', need: ['s_mat', 's_mec'], u: 25, t: 8, feed: 1, pre: ['dmg1'], d: '4칸 안의 기관포탑끼리 탄약을 나눠 가짐. 한 곳만 채우면 줄 전체가 채워짐' },
-  stack:  { n: '묶음 운반', need: ['s_mat', 's_mec', 's_ele'], u: 40, t: 10, stack: 1, pre: ['fast', 'sort'], d: '로봇팔이 건물과 적재함에서 한 번에 두 개씩 옮김. 컨베이어에는 하나씩 내려놓음' },
-  stack2: { n: '묶음 운반 2', need: ['s_mat', 's_mec', 's_ele'], u: 60, t: 10, stack: 2, pre: ['stack', 'chem'], d: '로봇팔이 한 번에 네 개씩 옮김' },
+  stack:  { n: '묶음 운반 1', need: ['s_mat', 's_mec'], u: 40, t: 8, stack: 1, pre: ['fast', 'sort'], d: '로봇팔이 건물과 적재함에서 한 번에 두 개씩 옮김. 모든 결합기가 물건을 두 개씩 묶어 내보냄. 로봇팔은 묶음 집기를 마칠 때까지 컨베이어에 하나씩 내려놓음' },
+  stack2: { n: '묶음 운반 2', need: ['s_mat', 's_mec', 's_ele'], u: 90, t: 10, stack: 2, pre: ['stack', 'chem'], d: '로봇팔이 한 번에 네 개씩 옮기고, 결합기가 네 개씩 묶음. 묶음 집기를 마쳤으면 로봇팔도 컨베이어에 네 개씩 겹쳐 놓음' },
+  stack3: { n: '묶음 운반 3', need: ['s_mec', 's_ele', 's_chem'], u: 100, t: 10, stack: 1, pre: ['stack2', 'chip'], d: '로봇팔이 한 번에 다섯 개씩 옮기고, 결합기가 다섯 개씩 묶음. 묶음 집기를 마쳤으면 로봇팔도 컨베이어에 다섯 개씩 겹쳐 놓음' },
   rail:   { n: '도로 수송', need: ['s_mat', 's_mec'], u: 40, t: 8, builds: ['rail', 'station'], pre: ['steel', 'fast'], d: '도로와 터미널, 여러 대가 줄지어 스스로 오가는 트럭 행렬' },
   cars:   { n: '대형 트럭', need: ['s_mat', 's_mec', 's_ele'], u: 50, t: 10, cart: 200, pre: ['rail', 'chem'], d: '트럭 행렬이 더 길어지고, 하나가 200개 대신 400개를 실음' },
   cars2:  { n: '초대형 트럭', need: ['s_ele', 's_chem', 's_deep'], u: 60, t: 12, cart: 200, pre: ['cars'], d: '트럭 행렬 하나가 600개까지 실음' },
@@ -324,9 +325,9 @@ for (const s of [1, 2, 3, 4]) BUILD['wreck' + s] = { n: '폐건물', k: 'wreck',
 
 // ore = 매장량 배수, calm = 공격이 없는 최소 시간(분), gap = 공격 사이 최소 간격(분), rage = 한 마리를 부르는 데 필요한 공해, size/grow = 무리 규모, terrain = 물과 암벽의 양, nest = 군락 최소 거리(바꾸면 저장된 지도가 어긋남), grab = 새 군락이 생기는 간격(분)
 export const DIFF = {
-  easy:   { n: '쉬움', ore: 2.5, calm: 20, gap: 10, rage: 2, size: 3, boss: .55, grow: .2, terrain: .12, nest: 105, grab: 40, d: '자원이 많고 지형이 단순합니다. 군락이 멀고 공해에 둔감합니다.' },
-  normal: { n: '보통', ore: 1, calm: 12, gap: 5, rage: 1.4, size: 4, grow: .32, terrain: .5, nest: 90, grab: 25, d: '자원과 지형이 보통입니다. 공해가 퍼지면 방어선이 필요합니다.' },
-  hard:   { n: '어려움', ore: 1, calm: 7, gap: 3, rage: 1, size: 6, boss: 1.15, grow: .34, terrain: 1, nest: 70, grab: 20, d: '군락이 가깝고 공해에 민감해 자주 공격합니다. 지형이 복잡하고 자원은 보통입니다.' },
+  easy:   { n: '쉬움', ore: 2.5, calm: 20, gap: 7, rage: 1.7, size: 4, boss: .55, grow: .28, tough: .5, all: 1.35, terrain: .12, nest: 105, grab: 40, d: '자원이 많고 지형이 단순합니다. 군락이 멀고 공해에 둔감합니다.' },
+  normal: { n: '보통', ore: 1, calm: 12, gap: 5, rage: 1.4, size: 4, grow: .32, tough: 1, all: 2, terrain: .5, nest: 90, grab: 25, d: '자원과 지형이 보통입니다. 공해가 퍼지면 방어선이 필요합니다.' },
+  hard:   { n: '어려움', ore: 1, calm: 7, gap: 3, rage: 1, size: 6, boss: 1.15, grow: .34, tough: 1.25, all: 2.1, terrain: 1, nest: 70, grab: 20, d: '군락이 가깝고 공해에 민감해 자주 공격합니다. 지형이 복잡하고 자원은 보통입니다.' },
 };
 // 연습 지도: 난이도 목록과 따로 고른다. 모든 것이 열려 있고 공격이 없다
 DIFF.free = { n: '연습', free: 1, ore: 2.5, calm: 1e6, gap: 10, rage: 1e12, size: 3, grow: .2, terrain: .12, nest: 105, grab: 0, d: '열 구역으로 된 큰 공장이 이미 돌아가고 있습니다. 모든 건물의 사용법과 본보기를 눌러 보고, 마음껏 고쳐 볼 수 있습니다. 기지를 노리는 공격은 오지 않습니다.' };

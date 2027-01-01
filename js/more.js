@@ -4,6 +4,7 @@ import { MISSIONS, PERKS, SUPPLY, CON } from './goals.js'; import { perkSec } fr
 import { Sim, W, H, DX, DY, kind, minerOut, ORES } from './sim.js';
 const sum = o => { let n = 0; for (const k in o) n += o[k]; return n; };
 export const SHARED = ['techs', 'recipes', 'builds', 'level', 'given', 'rep', 'tp', 'tech', 'over', 'shells', 'cpu', 'choice', 'made', 'medal', 'won', 'perk', 'mis', 'cnt', 'scen', 'con', 'nextCon', 'trait', 'picks', 'deal', 'dealN', 'tx', 'kits', 'diary', 'arc', 'mech', 'mids', 'who', 'ctr', 'sup', 'works', 'hz', 'vt', 'sm']; // 두 지역이 함께 쓰는 진행 상황
+export const REST = { n: 12, min: 12 }; // 한 번의 싸움에서 건물을 이만큼 잃으면, 이만큼(분)은 다음 공격이 오지 않는다. 다시 지을 틈을 준다
 export const More = {
   D() { return diffOf(this.diff); },
   total() { return this.tick + (this.other?.tick || 0); }, // 두 지역을 합친 플레이 시간
@@ -56,8 +57,8 @@ export const More = {
   // 다른 지역으로 옮긴다. 떠난 지역은 저장된 채 멈추고 공격받지 않는다
   travel() {
     if (!this.canTravel()) return null; if (['raid', 'meteor', 'clean', 'power', 'ammo'].includes(this.con?.t)) this.endCon(null); /* 자리가 정해진 의뢰는 두고 떠난다 */ for (const s of this.ship.splice(0)) { this.lateShip ||= {}; for (const k in s.c) this.lateShip[k] = (this.lateShip[k] || 0) + s.c[k]; } const exp = this.exports(), cargo = this.lateShip || {}; delete this.lateShip; const here = this.save(); delete here.other; here.exp = exp; let s;
-    if (this.other) { const d = { ...this.other, v: here.v }; for (const k of SHARED) d[k] = here[k]; s = Sim.load(d); } else { s = new Sim(this.seed + 5003, this.diff, 1 - this.region); for (const k in s.stock) s.stock[k] = KIT[k] || 0; const d = structuredClone(here); for (const k of SHARED) s[k] = d[k]; s.techs = new Set(); for (const k of ['recipes', 'builds']) s[k] = new Set(d[k]); s.reapply(d.techs); s.nextWave = 12 * 60 * TPS; s.rebuild(); }
-    for (const k of SHARED) delete here[k]; s.other = here; s.landMech(this.tick); for (const k in cargo) s.stock[k] = (s.stock[k] || 0) + cargo[k]; return s; },
+    if (this.other) { const d = { ...this.other, v: here.v }; for (const k of SHARED) d[k] = here[k]; s = Sim.load(d); } else { s = new Sim(this.seed + 5003, this.diff, 1 - this.region); for (const k in s.stock) s.stock[k] = KIT[k] || 0; const d = structuredClone(here); for (const k of SHARED) s[k] = d[k]; s.techs = new Set(); for (const k of ['recipes', 'builds']) s[k] = new Set(d[k]); s.reapply(d.techs); s.nextWave = 22 * 60 * TPS; s.rebuild(); }
+    for (const k of SHARED) delete here[k]; s.wv0 = Math.max(0, Math.round(here.wave * .4 * (this.D().tough ?? 0)) - s.wave); /* 새 땅의 적도 앞선 싸움만큼 자라 있다 */ s.other = here; s.landMech(this.tick); for (const k in cargo) s.stock[k] = (s.stock[k] || 0) + cargo[k]; return s; },
   // 저장이나 다른 지역에서 이어받은 연구와 혜택을 능력치에 다시 적용한다
   reapply(techs) { for (const t of techs) this.applyTech(t, true); for (const t in this.rep) for (let i = 0; i < this.rep[t]; i++) this.applyTech(t, true); for (const p in this.perk) for (let i = 0; i < this.perk[p]; i++) this.usePerk(p); this.fitTraits(); },
 
@@ -66,7 +67,7 @@ export const More = {
   reward(rw) { for (const k in rw) if (k === 'cpu') this.cpu += rw[k]; else if (k === 'kit') this.kits += rw[k]; else if (k === 'medal') this.medal += rw[k]; else if (k === 'won') this.won += rw[k]; else if (k === 'shell') { this.shells += rw[k]; this.offer(); } else this.stock[k] += rw[k]; },
   stepGoals() { // 2초마다
     if (this.D().free) return; for (const t in MISSIONS) { const m = this.mission(t); if (m && m.v(this) >= m.n2) { const rw = this.misCpu(t) ? { ...m.rw, cpu: 1 } : m.rw; this.mis[t] = (this.mis[t] || 0) + 1; this.reward(rw); this.events.push({ t: 'mis', m, rw, track: t }); } }
-    if (this.fight && !this.foes.length) { const n = (this.cnt.lostB || 0) - this.fight.lost, w = this.fight.n; this.fight = null; if (w) { const h = this.cnt.held || 0; this.add1('held', w); if (Math.floor((h + w) / HELDN) > Math.floor(h / HELDN)) this.earn('held'); if (!n) this.add1('clean', w); if (this.lucky(this.fx.blood)) this.earn('blood'); } this.events.push({ t: 'held', n }); this.askNow('war'); }
+    if (this.fight && !this.foes.length) { const n = (this.cnt.lostB || 0) - this.fight.lost, w = this.fight.n; this.fight = null; if (w) { const h = this.cnt.held || 0; this.add1('held', w); if (Math.floor((h + w) / HELDN) > Math.floor(h / HELDN)) this.earn('held'); if (!n) this.add1('clean', w); if (this.lucky(this.fx.blood)) this.earn('blood'); } if (n >= REST.n) this.nextWave = Math.max(this.nextWave, this.tick + REST.min * 1200); this.events.push({ t: 'held', n }); this.askNow('war'); }
     this.stepCon(); this.stepScen(); },
 
   // ---- 긴급 의뢰: 받을지 말지는 고를 수 있고, 실패해도 잃는 것은 없다 ----
@@ -94,7 +95,7 @@ export const More = {
   acceptCon() { const c = this.con; if (!c || c.on) return false; const now = this.total(); c.on = 1; c.end = now + c.min * 1200; if (c.t === 'raid') c.at = now + 90 * TPS; return true; },
   giveCon() { const c = this.con; if (c?.t !== 'deliver' || this.stock[c.k] < c.n) return false; this.stock[c.k] -= c.n; this.use(c.k, c.n); if (!c.on) c.on = 1; this.endCon(true); return true; },
   endCon(ok) { const c = this.con; this.con = null; this.nextCon = this.total() + (CON.gap[0] + this.rand() * (CON.gap[1] - CON.gap[0])) * 1200 * (ok === null ? .6 : 1); if (c.t === 'meteor' && !ok) this.finds = this.finds.filter(f => f.x !== c.x || f.y !== c.y); if (ok) { this.reward(c.rw); this.medal += this.fx.con; this.add1('con'); } this.events.push({ t: 'conEnd', c, ok }); this.rev++; },
-  raid(n, size) { this.fight ||= { lost: this.cnt.lostB || 0, n: 0 }; for (let i = 0; i < size; i++) this.spawn(this.breed(this.wave, this.rand()), n.x + this.rand() * 6 - 3, n.y + this.rand() * 6 - 3); this.events.push({ t: 'wave', n: size, x: n.x, y: n.y }); },
+  raid(n, size) { const i0 = this.foes.length; this.fight ||= { lost: this.cnt.lostB || 0, n: 0 }; for (let i = 0; i < size; i++) this.spawn(this.breed(this.wave, this.rand()), n.x + this.rand() * 6 - 3, n.y + this.rand() * 6 - 3); this.toughen(i0); this.events.push({ t: 'wave', n: size, x: n.x, y: n.y }); },
   breed(w, r) { if (this.region) return w >= 6 && r < .1 ? 'siege' : r > .26 && r < .35 ? 'shell' : r < .35 ? 'ram' : r > .96 ? 'mend' : r > .82 ? 'spit' : r > .74 ? 'burst' : 'ember'; return w >= 11 && r < .04 ? 'split' : w >= 9 && r < .12 ? 'siege' : w >= 8 && r > .32 && r < .4 ? 'shell' : w >= 3 && r < .4 ? 'ram' : w >= 10 && r > .96 ? 'mend' : w >= 6 && r > .82 ? 'spit' : w >= 4 && r > .73 ? 'dart' : w >= 5 && r > .67 ? 'burst' : 'scout'; },
 
   // ---- 훈장 ----

@@ -24,11 +24,13 @@ export function setupSupport(X) {
       case 'up': { const r = s.upSup(k); if (r.err) { X.sfx('no'); X.toast(r.err); } else { X.sfx('put'); X.toast(`${SKILL[k].n} 강화를 시작했습니다. ${r.sec}초 걸립니다`); X.redraw(); tick(); } return true; } } return true; }
   const tap = (k, x, y) => { const s = S(); if (s.ar || !SKILL[k]) return false; if (!s.cast(k, x, y)) { const e = s.skErr(k); X.sfx('no'); if (e) X.toast(e.startsWith('need:') ? '재료가 모자랍니다' : e); } return true; };
   function event(e) {
-    const V = X.view, s = S(); if (s.ar) return false; switch (e.t) {
+    const V = X.view, s = S(), C = 256.5; if (s.ar) return false; switch (e.t) {
       case 'scast': V.wave(e.x, e.y, e.r, e.k === 'strike' ? .9 : .6); if (e.k === 'frost') { for (let i = 0; i < 14; i++) V.boom(e.x + (Math.random() - .5) * e.r * 1.6, e.y + (Math.random() - .5) * e.r * 1.6, .7); X.sfx('find'); } else X.sfx(e.k === 'dome' ? 'level' : 'warn'); navigator.vibrate?.(20); return true;
       case 'angry': V.burstFx(e.x + .5, e.y + .5, 1.6); X.sfx('warn'); navigator.vibrate?.([50, 60, 50]); X.toast(`포격을 맞은 ${X.side(e.x, e.y)} 기지가 본부로 무리 ${e.n}마리를 보냅니다`); return true;
       case 'aid': X.past.say('지원 기체 투하', 4); X.sfx('warn'); navigator.vibrate?.([40, 40, 40]); V.fly = [e.x, e.y]; return true;
       case 'aidLand': V.blast(e.x, e.y, 2.4); V.wave(e.x, e.y, 4, .6); V.rock?.(.25); X.sfx('boom'); navigator.vibrate?.(40); return true;
+      case 'hubhurt': X.warn('적이 본부를 공격합니다. 전투 기체를 본부로 부르세요', C, C); navigator.vibrate?.([60, 60, 60]); return true;
+      case 'hubhold': V.rock?.(.5); V.wave(C, C, 12, 1.2); X.sfx('warn'); navigator.vibrate?.([80, 60, 80, 60, 80]); X.past.say('본부가 무너지기 직전입니다', 4, 1); X.toast(S().aidErr?.() ? '비상 보호막이 10초 버팁니다. 급속 냉각과 포격으로 본부 둘레를 비우세요' : '비상 보호막이 10초 버팁니다. 지금 긴급전투지원을 부르세요'); return true;
       case 'aidBack': X.toast(e.why === 'time' ? '5분이 지나 지원 기체가 본부로 돌아갑니다' : '공격이 멎어 지원 기체가 본부로 돌아갑니다'); return true;
       case 'aidGone': V.wave(e.x, e.y, 3, .5); V.boom(e.x, e.y, 1.4); X.sfx('put'); return true; case 'aidDown': V.blast(e.x, e.y, 2); X.sfx('boom'); X.toast('지원 기체 한 대가 쓰러졌습니다'); return true;
       case 'flee': if (s.tick - fl > 400 || s.tick < fl) { fl = s.tick; X.toast('건물을 부순 적이 전리품을 안고 돌아갑니다'); } return true;

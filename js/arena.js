@@ -30,8 +30,8 @@ const KILL = { scout: 7, ram: 18, spit: 18, siege: 60, ember: 20, queen: 900, da
 export const pack = w => { const o = { won: 500 + 220 * w, iron: 70 + 6 * w, copper: 30, brick: 60 + 8 * w, bolt: 70 + 6 * w, wire: 50 }; if (w > 1) Object.assign(o, { steel: 20 + 6 * w, glass: 30, bearing: 10, board: 4 + 2 * w }); if (w > 3) Object.assign(o, { motor: 4 + w, servo: 2 + w, concrete: 40 }); if (w > 5) Object.assign(o, { chip: 2 + w, frame: w, alloy: 2 + w }); if (w > 8) Object.assign(o, { cell: w, resin: 2 * w }); return o; };
 
 // ---- 웨이브 ----
-const NUM = [20, 36, 52, 66, 78, 88, 98, 108, 118, 220];
-const HPW = [1, 1.25, 1.6, 2.1, 2.75, 3.7, 5, 6.8, 9.2, 13], DMW = [1.1, 1.5, 1.8, 2.1, 2.35, 2.6, 2.8, 3, 3.2, 3.5]; // 웨이브마다 적의 내구도와 피해 배수
+const NUM = [24, 44, 62, 74, 84, 90, 98, 106, 118, 220];
+const HPW = [1.1, 1.55, 2.1, 2.75, 3.4, 4.1, 5, 6.5, 9, 13], DMW = [1.1, 1.5, 1.8, 2.1, 2.35, 2.6, 2.8, 3, 3.2, 3.5]; // 웨이브마다 적의 내구도와 피해 배수
 export const ALIVE = 300; // 한꺼번에 나와 있는 적의 상한. 넘으면 앞선 무리가 줄 때까지 다음 무리가 기다린다 (휴대폰이 버티도록)
 // 오는 모양: mul = 수의 배수, fod = 그 가운데 총알받이(약한 도약종)의 비율, few = 나누어 오는 횟수의 배수. dirs(w) = 방향의 수
 export const FORM = {
@@ -136,7 +136,7 @@ export class Arena extends Sim {
   // 전선이 없어도 모든 건물에 전기가 닿는다
   rebuild() { super.rebuild(); const N = this.hub?.net; if (!N) return; for (const e of this.ents.values()) { const k = kind(e.type); if (e.net || !(BUILD[e.type].pw || ['gen', 'batt', 'geo', 'solar', 'wind'].includes(k))) continue; e.net = N; if (k === 'solar') N.solars++; else if (k === 'geo') N.geo += this.srcOut(e); else { (k === 'gen' ? N.gens : k === 'wind' ? N.winds : k === 'batt' ? N.batts : N.uses).push(e); if (k === 'batt') N.en += e.en; } } }
   shielded(e) { return this.ar.fx.some(f => f.k === 'dome' && f.b > this.tick && Math.hypot(e.x + BUILD[e.type].s / 2 - f.x, e.y + BUILD[e.type].s / 2 - f.y) < f.r); }
-  damage(e, d) { if (this.ar.fx.length && this.shielded(e)) return; d *= .92 ** this.aup('wall') * this.fx.ahp; if (e === this.hub) { d *= .9 ** this.aup('hub'); if (this.fx.al && !this.ar.al && e.hp <= d) { this.ar.al = 1; e.hp = BUILD.hub.hp / 2; for (const f of this.foes) if (Math.hypot(f.x - M, f.y - M) < 24) f.fz = this.tick + 120; this.events.push({ t: 'alast' }); return; } } super.damage(e, d); }
+  damage(e, d) { if (this.ar.fx.length && this.shielded(e)) return; d *= .92 ** this.aup('wall') * this.fx.ahp; if (e === this.hub) { d *= .9 ** this.aup('hub'); if (!this.ar.sv && e.hp - d < BUILD.hub.hp * .4) return this.lastShield(); if (this.fx.al && !this.ar.al && e.hp <= d) { this.ar.al = 1; e.hp = BUILD.hub.hp / 2; for (const f of this.foes) if (Math.hypot(f.x - M, f.y - M) < 24) f.fz = this.tick + 120; this.events.push({ t: 'alast' }); return; } } super.damage(e, d); }
   noteLost(e) { this.ar.lost.push({ o: { ...this.snap(e), pre: e.pre }, mc: e.mc }); }
   hit(f, d) { if (this.fx.af && this._tur && !(f.fz > this.tick) && !f.df && f.t !== 'queen' && this.lucky(this.fx.af)) f.fz = this.tick + 20; super.hit(f, d); }
   stepTurret(e) { this._tur = 1; super.stepTurret(e); this._tur = 0; }
@@ -163,12 +163,14 @@ export class Arena extends Sim {
   // 화면 가장자리에 표시할 자리: 몰려오는 쪽마다 하나씩
   sidesAt() { const A = this.ar; return A.fm === 'focus' ? A.at.slice(0, 1) : A.fm === 'pincer' ? [A.at[0], A.at[3]].filter(Boolean) : A.at; }
   hordeRush(f) { return super.hordeRush(f) * (f.sv || 1); }
+  // 비상 보호막: 본부 내구도가 40% 아래로 떨어지는 첫 순간에 한 번. 가까운 적을 얼려 손쓸 틈을 준다
+  lastShield() { const T = this.tick; this.ar.sv = 1; this.hub.hp = Math.max(1, Math.min(this.hub.hp, BUILD.hub.hp * .4)); this.ar.fx.push({ k: 'dome', x: M, y: M, r: 11, a: T, b: T + 200 }); for (const f of this.foes) if (Math.hypot(f.x - M, f.y - M) < 16) f.fz = Math.max(f.fz || 0, T + (f.t === 'queen' ? 50 : 120)); this.events.push({ t: 'asave' }); }
   waveLeft() { const A = this.ar; if (A.st !== 'war') return 0; const P = this.plan(); return this.foes.length + P.n + P.queen - Math.round(P.n * A.q / P.q) - (A.q >= P.q ? P.queen : 0); }
   stepWaves() { // 10틱마다
     const A = this.ar, T = this.tick; if (A.st === 'prep') { if (T >= A.t) this.begin(); return; } if (A.st !== 'war') return; const P = this.plan();
     if (A.q < P.q && T >= A.qt) { const cut = (n, i) => Math.round(n * (i + 1) / P.q) - Math.round(n * i / P.q), n = cut(P.n, A.q), fd = Math.min(n, cut(P.fod, A.q)), nb = cut(P.nob, A.q); if (this.foes.length + n > ALIVE && T < A.qt + 40 * TPS) return;
       const L = Object.entries(P.mix), all = L.reduce((s, [, v]) => s + v, 0), big = L.filter(([k]) => ['ram', 'shell', 'spit', 'split', 'siege'].includes(k)); let e = big.length ? nb : 0; for (let i = 0; i < n; i++) { let v = this.rand() * all, t = L[0][0]; for (const [k, w] of L) if ((v -= w) < 0) { t = k; break; } const food = i < fd, el = !food && e > 0; if (food) t = 'scout'; else if (el) { t = big[(e + A.q) % big.length][0]; e--; } this.hordeSpawn(t, A.at[i % A.at.length], P.hp * (food ? .7 : 1), P.dm); const f = this.foes.at(-1); if (food) f.fd = 1; if (el) this.ennoble(f); if (P.v !== 1) f.sv = P.v; } if (++A.q === P.q) for (let i = 0; i < P.queen; i++) this.hordeSpawn('queen', A.at[i * 3 % A.at.length], P.hp * .55, P.dm); A.qt = T + P.gap * TPS; if (A.q === P.q && P.q > 1) this.events.push({ t: 'alastq', queen: P.queen }); return; }
-    if (A.q >= P.q) { if (!this.foes.length) return this.won1(); if (T > A.qt + LATE) for (const f of [...this.foes]) { if (!f.rt && Math.hypot(f.x - C, f.y - C) > 40) f.rt = T + 60; if (f.hp > 0) this.hit(f, (f.mh || ENEMY[f.t].hp) * (f.t === 'queen' ? .004 : .015)); } } } // 오래 버티면 남은 무리가 지쳐 쓰러진다
+    if (A.q >= P.q) { if (!this.foes.length) return this.won1(); if (T > A.qt + LATE) for (const f of [...this.foes]) { if (!f.rt && Math.hypot(f.x - C, f.y - C) > 40) f.rt = T + 60; if (f.hp > 0) this.hit(f, (f.mh || ENEMY[f.t].hp) * (f.t === 'queen' ? .004 : .015) * Math.max(1, (T - A.qt - LATE) / 600)); } } } // 오래 버티면 남은 무리가 지쳐 쓰러진다
   // 웨이브를 막아 냈다: 부서진 건물을 되살리고 보급과 특성을 받는다
   won1() { const A = this.ar, w = ++A.w; this.foes = []; const L = A.lost; A.lost = []; let n = 0; for (const { o, mc } of L) { if (o.pre) { if (!this.cells(o.type, o.x, o.y).some(([i, j]) => this.at(i, j))) this.lend(o.type, o.x - C, o.y - C, o.dir, o.recipe); continue; } for (const c of [BUILD[o.type].cost, mc || {}]) for (const k in c) this.stock[k] += Math.ceil(c[k] * .6); const { pre, ...q } = o; if (this.order(q)) n++; }
     this.hub.hp = Math.min(BUILD.hub.hp, this.hub.hp + BUILD.hub.hp * .5); const rw = this.gain(pack(w)); if (PICKW.includes(w) || w > LAST && (w - LAST) % 3 === 0) this.earn('wave'); if (SMALL.includes(w + 1)) this.addMini(); this.recamp(); const sec = Math.round((this.tick - A.t1) / TPS); this.prep(); if (w === LAST) A.st = 'end'; this.events.push({ t: 'awin', w, rw, n, sec, k: A.kills - A.k0 }); this.rev++; }
