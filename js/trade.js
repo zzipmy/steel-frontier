@@ -14,6 +14,8 @@ export const PRICE = {
 export const LADDER = ['belt', 'belt2', 'belt3', 'belt4']; // 컨베이어 등급
 export const TIER_PAY = [0, 800, 2500, 6000, 14000, 45000]; // 티어 1~6으로 올라갈 때 내는 돈
 export const UP_PAY = [150, 300, 700, 1500, 3500]; // 전투 기체 강화 단계 묶음(0~2, 3~5, 6~9, 10~14, 15~)의 첫 단계 값. 묶음 안에서는 한 단계마다 30%씩 는다
+// 1.23.1: 단계가 오를 때마다 앞의 값에 더 곱한다. 재료는 1.1배, 돈은 1.2배, 50단계부터는 더 가파르게. 전투 시뮬레이션은 따로 맞춘 값이라 빼 둔다
+export const GROW = { at: 50, mat: [1.1, 1.15], won: [1.2, 1.3] }, growOf = (k, n) => GROW[k][0] ** Math.min(n, GROW.at) * GROW[k][1] ** Math.max(0, n - GROW.at);
 export const BUNDLE = 10, sellRate = sec => sec < 5 ? 100 : sec < 10 ? 500 : 1000; // 누르면 10개, 꾹 누르면 초당 몇 개
 export const won = n => Math.floor(n).toLocaleString('ko-KR') + '원';
 
@@ -24,7 +26,7 @@ export const Trade = {
   reserve(k) { return Math.max(0, (this.goal()?.need[k] || 0) - (this.given[k] || 0)); },
   // 다음 목표를 이루면 티어가 오르는 경우의 승급 비용. 도전 지도에서는 받지 않는다
   goalPay() { const i = TIER.findIndex(t => t.at === this.level + 1); return i > 0 && !this.D().S && !this.D().free ? Math.round(TIER_PAY[i] * this.fx.toll) : 0; },
-  mechPay(n) { const i = n < 3 ? 0 : n < 6 ? 1 : n < 10 ? 2 : n < 15 ? 3 : 4; return Math.round(UP_PAY[i] * (1 + (n - [0, 3, 6, 10, 15][i]) * .3) * this.fx.muc / 10) * 10; },
+  mechPay(n) { const i = n < 3 ? 0 : n < 6 ? 1 : n < 10 ? 2 : n < 15 ? 3 : 4; return Math.round(UP_PAY[i] * (1 + (n - [0, 3, 6, 10, 15][i]) * .3) * (this.ar ? 1 : growOf('won', n)) * this.fx.muc / 10) * 10; },
 
   // ---- 컨베이어 등급 ----
   beltNext(type, up) { const i = LADDER.indexOf(type); if (i < 0) return null; for (let j = i + (up ? 1 : -1); j >= 0 && j < LADDER.length; j += up ? 1 : -1) if (this.builds.has(LADDER[j])) return LADDER[j]; return null; },

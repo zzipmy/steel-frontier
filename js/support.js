@@ -1,5 +1,5 @@
 // 1.23에서 더한 본부의 전투 지원: 궤도 포격, 급속 냉각, 긴급 보호막을 본래 공장에서도 쓰고, 공장의 물건으로 키운다. 긴급전투지원과 전투 보급도 여기에 있다. sim.js가 Sim에 붙인다
-import { BUILD, TPS } from './data.js'; import { W, H } from './sim.js';
+import { growOf } from './trade.js'; import { BUILD, TPS } from './data.js'; import { W, H } from './sim.js';
 // 전투 시뮬레이션과 함께 쓰는 지원 기능. cd = 시뮬레이션의 대기시간(초), cd2 = 본래 공장의 대기시간, r = 범위, c = 본래 공장에서 한 번 쓸 때 드는 물건, up = 강화 두 단계마다 바뀌는 재료
 export const SKILL = {
   strike: { n: '궤도 포격', d: '고른 곳에 포탄 여섯 발이 떨어집니다', cd: 45, cd2: 60, r: 5, c: { ammo: 30, bolt: 40, brick: 30 }, u: '피해 12% 증가', up: [{ bolt: 150, brick: 150 }, { concrete: 150, steel: 80 }, { concrete: 250, motor: 40, ammo2: 60 }, { concrete: 300, chip: 40, shell: 15 }, { alloy: 60, cell: 60, shell: 30 }] },
@@ -43,7 +43,7 @@ export const Support = {
   // 포격이 그친 뒤에 몰려나온다
   angrySend(n) { const N = n.n; this.fight ||= { lost: this.cnt.lostB || 0, n: 0 }; this.fight.n++; for (let i = 0; i < N; i++) this.spawn(this.breed(Math.max(1, this.wave), this.rand()), Math.max(2, Math.min(W - 3, n.x + this.rand() * 6 - 3)), Math.max(2, Math.min(H - 3, n.y + this.rand() * 6 - 3))); this.events.push({ t: 'angry', x: n.x, y: n.y, n: N }); },
   // ---- 강화: 공장의 물건과 돈으로 ----
-  supCost(k) { const n = this.supLv(k), c = SKILL[k].up[Math.min(4, n >> 1)]; return Object.fromEntries(Object.entries(c).map(([q, v]) => [q, Math.round(v * (n % 2 ? 1.5 : 1))])); },
+  supCost(k) { const n = this.supLv(k), c = SKILL[k].up[Math.min(4, n >> 1)]; return Object.fromEntries(Object.entries(c).map(([q, v]) => [q, Math.round(v * (n % 2 ? 1.5 : 1) * growOf('mat', n))])); },
   supPay(k) { return this.mechPay(this.supLv(k) * 1.6 | 0) * 2; },
   upSup(k) { const n = this.supLv(k); if (!SKILL[k] || !this.supOn()) return { err: '아직 강화할 수 없습니다' }; if (n >= SUPMAX) return { err: '끝까지 올렸습니다' }; if (this.working('sup', k)) return { err: '이미 강화하는 중입니다' }; const c = this.supCost(k), w = this.supPay(k); for (const q in c) if (!(this.stock[q] >= c[q])) return { err: '재료가 부족합니다' }; if (this.won < w) return { err: '돈이 부족합니다. 본부 창고의 물건을 팔아 모으세요' }; for (const q in c) { this.stock[q] -= c[q]; this.use(q, c[q]); } this.won -= w; this.startWork('sup', k, 20 + 15 * n); return { ok: 1, sec: 20 + 15 * n }; },
   // ---- 긴급전투지원 ----

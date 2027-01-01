@@ -30,6 +30,7 @@ export const ARMS = [
   { k: 'field', at: 18, n: '방전 고리', d: '가까이 붙은 적 여럿에게 1.5초마다 전기를 뿜습니다', cd: 30, r: 5, mul: .7, hits: 8 },
   { k: 'beam', at: 30, n: '집속 광선', d: '10초마다 한 줄로 꿰뚫는 강한 광선을 쏩니다', cd: 200, more: 5, mul: 9 },
 ];
+import { growOf } from './trade.js';
 export const partOf = p => PART[p] || UTIL[p] || GX[p]; // 강화할 수 있는 부위와 유틸리티와 주포 특화
 export const mechSum = m => { let n = 0; for (const p in PART) n += m?.up?.[p] || 0; return n; }; // 유틸리티 단계는 세지 않는다
 // 상체는 다리와 따로 돈다. turn = 한 틱에 도는 각도, fit = 이만큼 맞으면 쏜다, back = 겨눌 것이 없어진 뒤 앞을 보기까지(틱)
@@ -54,7 +55,7 @@ export const Mech = {
   refitMech(c) { const m = this.mech; if (!m || m.off || !CLS[c] || m.c === c) return { err: '지금은 바꿀 수 없습니다' }; const [x, y] = this.mechHome(); if (m.c && Math.hypot(m.x - x, m.y - y) > 14) return { err: '본부 옆으로 복귀한 뒤 바꿀 수 있습니다' }; if (m.c) { for (const k in MECH.cost) if (this.stock[k] < MECH.cost[k]) return { err: '재료가 부족합니다' }; for (const k in MECH.cost) { this.stock[k] -= MECH.cost[k]; this.use(k, MECH.cost[k]); } } m.c = c; m.o = null; m.sg = 0; m.rf = 1; m.off = this.tick + MECH.refit * TPS; this.rev++; return { ok: 1 }; },
   mechLv(p) { const m = this.mech; return (m?.up[p] || 0) + (m?.q || []).filter(q => q.p === p).length; }, // 예약까지 더한 단계
   // 1.10부터 재료는 예전의 절반이고, 나머지 절반 값은 돈(mechPay)으로 낸다
-  mechUpCost(p, n = this.mechLv(p)) { const i = n < 3 ? 0 : n < 6 ? 1 : n < 10 ? 2 : n < 15 ? 3 : 4, b = [0, 3, 6, 10, 15][i], c = partOf(p).mat[i]; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Math.ceil(v * (1 + (n - b) * .4) * .5 * this.fx.muc)])); },
+  mechUpCost(p, n = this.mechLv(p)) { const i = n < 3 ? 0 : n < 6 ? 1 : n < 10 ? 2 : n < 15 ? 3 : 4, b = [0, 3, 6, 10, 15][i], c = partOf(p).mat[i]; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Math.ceil(v * (1 + (n - b) * .4) * .5 * (this.ar ? 1 : growOf('mat', n)) * this.fx.muc)])); },
   // 강화는 한 번에 하나씩 시간을 들여 진행한다. 세 개까지 예약
   upMech(p) { const m = this.mech, P = partOf(p); if (!m || !P || m.mk) return { err: '기체가 없습니다' }; if (!PART[p] && !this.utHas(p)) return { err: '연구를 먼저 마쳐야 합니다' }; if (GX[p] && GX[p].c !== m.c) return { err: '이 종류의 특화가 아닙니다' }; const n = this.mechLv(p), Q = m.q ||= []; if (P.max && n >= P.max) return { err: '끝까지 올렸습니다' }; if (Q.length >= MECH.line) return { err: '강화는 세 개까지 예약할 수 있습니다' }; const c = this.mechUpCost(p); for (const k in c) if (!(this.stock[k] >= c[k])) return { err: '재료가 부족합니다' }; const w = this.mechPay(n + (UTIL[p] ? 2 : GX[p] ? 8 : 0)); if (this.won < w) return { err: '돈이 부족합니다. 본부 창고의 물건을 팔아 모으세요' }; this.won -= w; for (const k in c) { this.stock[k] -= c[k]; this.use(k, c[k]); } const t = Math.round(this.upTime(n + (GX[p] ? 4 : 0)) * TPS); Q.push({ p, c, w, left: t, all: t }); this.rev++; return { ok: 1 }; },
   dropUp(i) { const Q = this.mech?.q, q = Q?.[i]; if (!q) return false; const last = Q.findLastIndex(o => o.p === q.p), z = Q[last]; for (const k in z.c) this.stock[k] += z.c[k]; this.won += z.w || 0; Q.splice(last, 1); this.rev++; return true; }, // 같은 부위의 마지막 예약부터 취소
