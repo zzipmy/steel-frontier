@@ -152,17 +152,17 @@ export const MILESTONES = [
   { n: '전초기지 가동', need: { iron: 180, brick: 90 }, builds: ['asm', 'turret'], recipes: ['bolt', 'wire', 'ammo'], d: '철광석과 석재를 전기 용광로에서 가공해 본부로 보내세요.' },
   { n: '부품 생산', need: { bolt: 120, wire: 100 }, builds: ['lab', 'gen'], recipes: ['s_mat', 'glass'], d: '조립기로 볼트와 구리선을 만드세요.' },
   { n: '전력과 유리', need: { glass: 100, wire: 250 }, builds: [], recipes: ['bearing', 'motor', 's_mec'], d: '기술 연구소에서 석영 탐사와 석탄 탐사를 연구하면 광맥이 지도에 나타납니다. 석영을 녹이고 석탄 발전소로 전력을 늘리세요.' },
-  { n: '기계화', need: { motor: 16, brick: 160 }, builds: [], recipes: ['board', 'concrete'], d: '베어링과 구리선을 모아 전동기를 만드세요.' },
-  { n: '전자화', need: { board: 80, concrete: 160 }, builds: [], recipes: ['servo', 's_ele', 'frame'], d: '제어기판 생산 라인을 세우세요. 다음 단계에는 제강 연구가 필요합니다.' },
-  { n: '중공업', need: { steel: 200, servo: 40 }, builds: [], recipes: ['relay'], d: '강재와 서보장치를 함께 생산하세요.' },
-  { n: '궤도 통신망', need: { relay: 15 }, builds: [], recipes: [], end: 1, d: '궤도 중계기 15기를 완성하면 외부와 연락이 닿습니다.' },
-  { n: '석유화학 단지', need: { resin: 80, cell: 30 }, builds: [], recipes: [], d: '유정 개발과 합성 화학을 연구해 원유에서 합성수지와 전지 셀을 만드세요. 가까운 유정은 균수 군락이 지키고 있습니다.' },
-  { n: '집적 산업', need: { chip: 60, steel: 200 }, builds: [], recipes: ['dock'], d: '집적회로를 연구하고 생산 라인을 세우세요.' },
-  { n: '궤도 정거장', need: { dock: 12 }, builds: [], recipes: [], end: 2, d: '정거장 모듈 12기를 완성하면 궤도에 정거장이 섭니다.' },
+  { n: '기계화', need: { motor: 120, brick: 1000 }, builds: [], recipes: ['board', 'concrete'], d: '베어링과 구리선을 모아 전동기를 만드세요.' },
+  { n: '전자화', need: { board: 450, concrete: 900 }, builds: [], recipes: ['servo', 's_ele', 'frame'], d: '제어기판 생산 라인을 세우세요. 다음 단계에는 제강 연구가 필요합니다.' },
+  { n: '중공업', need: { steel: 1500, servo: 170 }, builds: [], recipes: ['relay'], d: '강재와 서보장치를 함께 생산하세요.' },
+  { n: '궤도 통신망', need: { relay: 70 }, builds: [], recipes: [], end: 1, d: '궤도 중계기 70기를 완성하면 외부와 연락이 닿습니다.' },
+  { n: '석유화학 단지', need: { resin: 160, cell: 60 }, builds: [], recipes: [], d: '유정 개발과 합성 화학을 연구해 원유에서 합성수지와 전지 셀을 만드세요. 가까운 유정은 균수 군락이 지키고 있습니다.' },
+  { n: '집적 산업', need: { chip: 80, steel: 400 }, builds: [], recipes: ['dock'], d: '집적회로를 연구하고 생산 라인을 세우세요.' },
+  { n: '궤도 정거장', need: { dock: 14 }, builds: [], recipes: [], end: 2, d: '정거장 모듈 14기를 완성하면 궤도에 정거장이 섭니다.' },
   { n: '원정 준비', need: { dock: 4, chip: 60, concrete: 300 }, builds: ['pad', 'geo'], recipes: ['titan'], go: 1, d: '정거장을 발판 삼아 두 번째 지역으로 떠날 배를 꾸립니다. 티타늄 탐사 연구를 마쳐야 떠날 수 있습니다.' },
   { n: '고원 정착', need: { titan: 200 }, builds: [], recipes: ['alloy', 's_deep'], reg: 1, d: '적색 고원의 티타늄 광맥은 군락이 지킵니다. 포탑을 전진시켜 길을 열고 티타늄을 캐서 녹이세요. 지도 창에서 지역을 옮깁니다.' },
-  { n: '내열 산업', need: { alloy: 120 }, builds: [], recipes: ['rcore', 'gate'], reg: 1, d: '황무지에서 만든 강재를 발사대로 실어 와 내열 합금을 만드세요.' },
-  { n: '항성 관문', need: { gate: 7 }, builds: [], recipes: [], end: 3, reg: 1, d: '관문 모듈 7기를 완성하면 별 사이의 문이 열립니다. 관문 하나에 정거장 모듈이 하나씩 들어가니 황무지에서 만들어 발사대로 실어 오세요.' },
+  { n: '내열 산업', need: { alloy: 800 }, builds: [], recipes: ['rcore', 'gate'], reg: 1, d: '황무지에서 만든 강재를 발사대로 실어 와 내열 합금을 만드세요.' },
+  { n: '항성 관문', need: { gate: 30 }, builds: [], recipes: [], end: 3, reg: 1, d: '관문 모듈 30기를 완성하면 별 사이의 문이 열립니다. 관문 하나에 정거장 모듈이 하나씩 들어가니 황무지에서 만들어 발사대로 실어 오세요.' },
 ];
 
 // need = 시편 한 벌의 종류, n개 만큼 반복, t = 한 벌당 초
@@ -313,7 +313,7 @@ export const PAD = { load: 200, wait: 600, fly: 400 }; // 발사대: 한 번에 
 export const BOOST = { eff: .5, max: 4 }; // 신호탑: 부품 효과의 비율, 한 설비가 받는 최대 개수
 export const NEST = { hp: 900, big: 6000 }; // 군락 내구도
 export const REGION = [{ n: '녹슨 황무지', d: '석탄과 원유가 있는 첫 번째 지역' }, { n: '적색 고원', d: '티타늄과 지열이 있지만 석탄, 원유, 강물이 없는 두 번째 지역' }];
-export const KIT = { iron: 800, copper: 400, brick: 300, stone: 50, glass: 80, steel: 200, concrete: 160, bolt: 300, wire: 300, bearing: 40, motor: 60, board: 50, servo: 10, chip: 20, cell: 20, ammo: 60 }; // 두 번째 지역에 처음 내릴 때 함께 실어 가는 짐
+export const KIT = { iron: 800, copper: 400, brick: 300, stone: 50, glass: 80, steel: 200, concrete: 160, bolt: 300, wire: 300, bearing: 40, motor: 60, board: 50, servo: 10, chip: 20, cell: 20, ammo: 300 }; // 두 번째 지역에 처음 내릴 때 함께 실어 가는 짐
 
 export const OVER = { max: 3, make: 1, pw: .5 }; // 오버클럭 한 단계(CPU 하나)마다 생산 +100%, 전기 +50%
 // 고장: 다음 고장까지 min~max분, 동시에 cap곳까지, 고친 뒤 rest분은 다시 고장 나지 않는다
@@ -336,13 +336,13 @@ Object.defineProperty(DIFF, 'arena', { value: { n: '전투 시뮬레이션', are
 export const TUNE = { o: { n: '자원량', l: [['적게', .6], ['기본', 1], ['많이', 1.8]] }, a: { n: '공격 세기', l: [['없음', 0], ['약함', .55], ['기본', 1], ['강함', 1.5]] }, e: { n: '군락 확장', l: [['끔', 0], ['켬', 1]] } };
 // 도전 지도: 난이도 이름 뒤에 c1, c2, c3으로 붙는다. limit 제한 시간(분), timer 정해진 간격으로 오는 공격(분), emit 넘으면 안 되는 공해 배출
 export const SCEN = [null,
-  { n: '속도 시험', d: '90분 안에 목표 7 "궤도 통신망"을 이루세요. 자원이 넉넉하고 공격은 약합니다.', goal: 7, limit: 90, set: { ore: 1.8, terrain: .12, size: 3, grow: .15, grab: 0 } },
+  { n: '속도 시험', d: '110분 안에 목표 7 "궤도 통신망"을 이루세요. 자원이 넉넉하고 공격은 약합니다.', goal: 7, limit: 110, set: { ore: 1.8, terrain: .12, size: 3, grow: .15, grab: 0 } },
   { n: '생존', d: '공해와 관계없이 10분부터 3분마다 공격이 옵니다. 15번째 공격까지 막아 내세요.', wave: 15, timer: 3, from: 10, set: { ore: 2, terrain: .3, rage: 1e12, size: 4, grow: .4, grab: 0 } },
   { n: '청정 공장', d: '공해 배출을 분당 60 넘게 2분 이상 내지 않고 목표 7을 이루세요. 풍력, 태양광, 집진 필터가 열쇠입니다.', goal: 7, emit: 60, set: { ore: 1.5, terrain: .3, rage: 1 } },
 ];
 // 주간 도전: 월요일 0시(한국 시간)마다 바뀐다. 주 번호에서 지도 씨앗과 조건이 정해져 모두 같은 승부를 한다
 export const weekNo = (t = Date.now()) => Math.floor((t / 36e5 + 9 + 72) / 168), weekEnd = w => new Date(((w + 1) * 168 - 72 - 9) * 36e5);
-const GOALW = [{ goal: 3, limit: 60 }, { goal: 4, limit: 80 }, { goal: 5, limit: 100 }];
+const GOALW = [{ goal: 3, limit: 60 }, { goal: 4, limit: 95 }, { goal: 5, limit: 120 }];
 const TWIST = [
   { n: '넉넉한 광맥', d: '자원이 두 배 가까이 많습니다', set: { ore: 1.8 }, g: 'ore' }, { n: '메마른 광맥', d: '자원이 40% 적습니다', set: { ore: .6 }, g: 'ore' },
   { n: '험한 땅', d: '물과 암벽이 많습니다', set: { terrain: 1 }, g: 'land' }, { n: '사나운 균수', d: '공해에 민감하고 무리가 큽니다', set: { size: 6, rage: 1, grow: .4 }, g: 'foe' },

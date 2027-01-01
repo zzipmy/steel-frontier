@@ -107,4 +107,4 @@ export const More = {
   stepScen() { const S = this.D().S; if (!S || this.scen) return; const end = r => { this.scen = r; this.scenT = this.total(); this.events.push({ t: 'scen', ok: r === 'win', S }); }; if (S.goal && this.level >= S.goal || S.wave && this.wave >= S.wave && !this.foes.length && !this.pend) return end('win'); if (S.limit && this.total() > S.limit * 1200) return end('fail'); if (S.emit) { this.over2 = this.emit > S.emit ? (this.over2 || 0) + 40 : 0; if (this.over2 > 2400) end('fail'); } },
 };
 export const condable = t => ['pole', 'craft', 'miner', 'pump', 'arm'].includes(kind(t));
-export const nestHp = n => n.big ? NEST.big : n.m || NEST.hp;
+export const nestHp = n => n.cap ? n.m : n.big ? NEST.big : n.m || NEST.hp;

@@ -1,7 +1,7 @@
 // 1.7에서 더한 체계: 군락의 방어 건물과 지키는 무리, 멀리 갈수록 강해지는 균수, 얼림과 포탄, 시간이 걸리는 연구와 강화. sim.js가 Sim에 붙인다
 import { BUILD, ENEMY, NEST, TECHS, TPS } from './data.js';
 import { PERKS } from './goals.js'; import { HARD } from './horde.js';
-import { W, H } from './sim.js';
+import { W, H } from './sim.js'; import { CAPT, SHELLED, SHELLMIN, LAST } from './capital.js';
 
 // 방어 건물. near 가까이 온 것을 찌르고, spore 멀리 쏘고, mortar는 군락이 맞은 뒤에만 아주 멀리 포격한다
 export const DEFS = {
@@ -9,6 +9,7 @@ export const DEFS = {
   spore:  { n: '포자 포대', hp: 170, dmg: 14, cd: 32, range: 9.5, d: '9칸 안을 쏩니다' },
   mortar: { n: '산성 포자포', hp: 320, dmg: 46, cd: 110, range: 34, splash: 2.3, d: '군락이 공격받으면 34칸까지 포격합니다' },
   pod:    { n: '포자 둥지', hp: 130, dmg: 0, cd: 0, range: 0, d: '군락이 공격받으면 적을 쏟아 냅니다. 먼저 부수면 나오지 않습니다' },
+  wall:   { n: '가시 성벽', hp: 260, dmg: 0, cd: 0, range: 0, d: '수도를 둘러싼 벽입니다. 총알과 포탄을 대신 맞습니다' },
 };
 // 군락은 처음 맞을 때와 내구도가 4분의 1씩 줄 때마다 한 무리를 쏟고, 그때 잠깐 껍질이 단단해진다
 // 군락의 등급은 본부에서 떨어진 거리로 정한다. hp·dmg = 방어 건물, uh·ud = 무리가 강해지는 배수, body = 군락 내구도 배수, def = 방어 건물 수, pod = 포자 둥지 수, out = 둥지마다 나오는 수, burst = 군락이 맞을 때 한꺼번에 나오는 수, men = 지키는 무리, el = 변이종이 섞일 확률
@@ -38,38 +39,40 @@ export const War = {
     if (this.ocs) { this.ocs = 0; for (const e of this.others || []) if (e.ow) { this.ocs = 1; if ((e.ow[1] -= TPS) <= 0) { e.oc = (e.oc || 0) + 1; if (e.oc >= e.ow[0]) delete e.ow; else e.ow[1] = OCSEC * TPS; this.rev++; this.events.push({ t: 'oc', id: e.id, x: e.x, y: e.y, n: e.oc }); } } } },
 
   // ---- 군락의 등급과 방어 건물 ----
-  rankOf(n) { if (n.big) return 5; const d = Math.hypot(n.x - W / 2, n.y - H / 2) * (this.region ? 1.25 : 1); return RANK.findIndex(r => d < r.to); },
+  rk(n) { return n.cap ? CAPT[n.ct || 1] : RANK[this.rankOf(n)]; },
+  rankOf(n) { if (n.cap) return 6; if (n.big) return 5; const d = Math.hypot(n.x - W / 2, n.y - H / 2) * (this.region ? 1.25 : 1); return RANK.findIndex(r => d < r.to); },
   manMul() { const s = this.D(); return s.free ? 0 : String(this.diff).startsWith('easy') ? .7 : String(this.diff).startsWith('hard') ? 1.25 : 1; },
-  fortify(n) { // 군락 둘레에 방어 건물을 놓는다. 자리는 군락의 위치로 정해져 늘 같다
+  fortify(n) { if (n.cap) return this.fortCap(n); // 군락 둘레에 방어 건물을 놓는다. 자리는 군락의 위치로 정해져 늘 같다
     const k = this.rankOf(n), R = RANK[k], q = this.manMul(), L = []; let i = 0, a = (n.x * 37 + n.y * 91) % 628 / 100; if (!q) { n.d = []; return n.d; }
     for (const [j, t] of ['spine', 'spore', 'mortar'].entries()) { const N = R.def[j] && Math.max(1, Math.round(R.def[j] * q)); for (let u = 0; u < N; u++) { a += 2.4; const r = (t === 'mortar' ? 2.8 : t === 'spore' ? 4 : 5.2) + (i++ * 7 % 5) * .14 + (n.big ? 1.2 : 0), hp = Math.round(DEFS[t].hp * R.hp); L.push({ df: 1, t, x: +(n.x + .5 + Math.cos(a) * r).toFixed(2), y: +(n.y + .5 + Math.sin(a) * r).toFixed(2), hp, mh: hp, cd: 0, a }); } }
     // 포자 둥지: 가까운 군락은 한두 채, 멀리 갈수록 거리를 이루어 늘어선다. 물과 암벽은 비켜 놓는다
     const [lo, hi] = R.pod, N = Math.max(1, Math.round((lo + (n.x * 13 + n.y * 7) % (hi - lo + 1)) * (q < 1 ? .8 : 1))); let P = 0; for (let u = 0; u < 60 && P < N; u++) { const b = (n.x * 53 + n.y * 29) % 628 / 100 + u * 2.4, r = 6.3 + u % 3 * 1.25 + (n.big ? 1.6 : 0) + (N > 7 ? u / 60 * 3 : 0), x = +(n.x + .5 + Math.cos(b) * r).toFixed(2), y = +(n.y + .5 + Math.sin(b) * r).toFixed(2), j = (y | 0) * W + (x | 0); if (this.land[j] || this.at(x | 0, y | 0) || L.some(o => Math.hypot(o.x - x, o.y - y) < 1.75)) continue; const hp = Math.round(DEFS.pod.hp * R.hp); L.push({ df: 1, t: 'pod', x, y, hp, mh: hp, cd: 0, a: b }); P++; }
     return n.d = L; },
   // 처음 만들 때와 예전 저장을 열 때. 이미 공장 가까이에 있던 군락에는 새로 세우지 않는다
-  fortAll(old) { for (const n of this.nests) if (!n.d && !n.young) { if (old && this.nearB(n.x, n.y, 16)) n.d = []; else this.fortify(n); const b = RANK[this.rankOf(n)].body; if (!old && b > 1 && !n.g) n.hp = n.m = Math.round(n.hp * b); } },
+  fortAll(old) { for (const n of this.nests) if (n.cap) { if (!n.d) this.fortCap(n); } else if (!n.d && !n.young) { if (old && this.nearB(n.x, n.y, 16)) n.d = []; else this.fortify(n); const b = RANK[this.rankOf(n)].body; if (!old && b > 1 && !n.g) n.hp = n.m = Math.round(n.hp * b); } },
   evoOf() { return EVO[this.D().free ? 1 : this.tier()]; },
   grow(f, hp, dmg, el) { const E = ENEMY[f.t], V = this.foeAdj(); if (V) { hp *= 1 + HARD.hp * V; dmg *= 1 + HARD.dmg * V; } if (el && f.t !== 'queen' && this.rand() < el) { f.el = 1; hp *= ELITE.hp; dmg *= ELITE.dmg; } if (hp !== 1) { f.hp = Math.round(f.hp * hp); f.mh = f.hp; } if (dmg !== 1) f.dm = +(E.dmg * dmg).toFixed(1); return f; },
 
   // ---- 지키는 무리: 군락이 습격받으면 나오고, 물리치면 돌아간다 ----
-  menOf(n) { const R = RANK[this.rankOf(n)], q = this.manMul(), L = []; for (const t in R.men) { const N = Math.round(R.men[t] * q) || (q ? 1 : 0); for (let i = 0; i < N; i++) L.push(this.region && t === 'scout' ? 'ember' : t); } return L; },
-  callOut(n, L, p) { const R = RANK[this.rankOf(n)]; for (const t of L) { if (this.guards.length > FULL) break; const f = { id: this.nextId++, t, x: p ? p.x + this.rand() * 1.6 - .8 : n.x + .5 + this.rand() * 6 - 3, y: p ? p.y + this.rand() * 1.6 - .8 : n.y + 1.5 + this.rand() * 4 - 2, bn: this.tick, hp: ENEMY[t].hp, cd: 0, a: 0, sk: 0, hm: [n.x, n.y] }; this.guards.push(this.grow(f, R.uh, R.ud, R.el)); } },
+  menOf(n) { const R = this.rk(n), q = this.manMul(), L = []; for (const t in R.men) { const N = Math.round(R.men[t] * q) || (q ? 1 : 0); for (let i = 0; i < N; i++) L.push(this.region && t === 'scout' ? 'ember' : t); } return L; },
+  callOut(n, L, p) { const R = this.rk(n); for (const t of L) { if (this.guards.length > FULL) break; const f = { id: this.nextId++, t, x: p ? p.x + this.rand() * 1.6 - .8 : n.x + .5 + this.rand() * 6 - 3, y: p ? p.y + this.rand() * 1.6 - .8 : n.y + 1.5 + this.rand() * 4 - 2, bn: this.tick, hp: ENEMY[t].hp, cd: 0, a: 0, sk: 0, hm: [n.x, n.y] }; this.guards.push(this.grow(f, R.uh, R.ud, R.el)); } },
   // 다가오기만 하면 지키는 무리가, 맞으면 무리가 쏟아지고 포자 둥지도 터진다
   alarm(n, hit) { const T = this.tick; n.al = T + ALERT; if (!(n.gt > T)) { n.gt = T + REFILL; const L = this.menOf(n); n.rs = L.length >> 1; this.callOut(n, L); if (L.length) this.events.push({ t: 'alarm', x: n.x, y: n.y }); }
     if (!hit) return; n.hl = T + ALERT; if (n.ht > T) return; n.ht = T + REFILL; this.burst(n); let i = 0; for (const d of n.d || []) if (d.t === 'pod') d.sp = T + 14 + i++ * 9; },
   // 티어에 맞는 종류로 한 무리. 멀수록 굵은 종류가 섞인다
-  mixOf(n, N) { const M = Object.entries(RANK[this.rankOf(n)].men), all = M.reduce((a, [, v]) => a + v, 0), L = []; for (let i = 0; i < N; i++) { let v = this.rand() * all, t = M[0][0]; for (const [k, w] of M) if ((v -= w) < 0) { t = k; break; } L.push(this.region && t === 'scout' ? 'ember' : t); } return L; },
-  burst(n) { const q = this.manMul(); if (!q || n.young) return; const N = Math.max(5, Math.min(10, Math.round(RANK[this.rankOf(n)].burst * q))); this.callOut(n, this.mixOf(n, N)); this.events.push({ t: 'burst', x: n.x + .5, y: n.y + .5, n: N }); },
+  mixOf(n, N) { const M = Object.entries(this.rk(n).men), all = M.reduce((a, [, v]) => a + v, 0), L = []; for (let i = 0; i < N; i++) { let v = this.rand() * all, t = M[0][0]; for (const [k, w] of M) if ((v -= w) < 0) { t = k; break; } L.push(this.region && t === 'scout' ? 'ember' : t); } return L; },
+  burst(n) { const q = this.manMul(); if (!q || n.young) return; const N = Math.max(5, Math.min(n.cap ? 18 : 10, Math.round(this.rk(n).burst * q))); this.callOut(n, this.mixOf(n, N)); this.events.push({ t: 'burst', x: n.x + .5, y: n.y + .5, n: N }); },
   // 군락이 받는 피해. 4분의 1마다 멈춰 무리를 쏟고 잠깐 단단해진다. far = 닿지 않는 곳에서 온 포격
-  nestHit(n, d, far) { const T = this.tick, m = n.big ? NEST.big : n.m || NEST.hp; if (n.young || !this.manMul()) return n.hp - d; this.alarm(n, 1); if (n.hd > T) d *= .25; const q = Math.min(3, Math.ceil(n.hp / m * 4 - 1e-6) - 1), g = q * m / 4, to = n.hp - d; if (q < 1 || to > g) return to; this.burst(n); n.hd = T + SHELL; return far ? Math.min(to, g) : g; },
+  nestHit(n, d, far) { const to = this.nestHit1(n, d, far); return n.cap && n.ct < LAST ? Math.max(to, Math.min(n.hp, n.m * SHELLMIN)) : to; }, // 수도는 마지막 티어 전에는 이 아래로 깎이지 않는다
+  nestHit1(n, d, far) { if (n.cap) d *= (n.ct < LAST ? SHELLED : 1) * (far ? .15 : 1); const T = this.tick, m = n.big ? NEST.big : n.m || NEST.hp; if (n.young || !this.manMul()) return n.hp - d; this.alarm(n, 1); if (n.hd > T) d *= .25; const q = Math.min(3, Math.ceil(n.hp / m * 4 - 1e-6) - 1), g = q * m / 4, to = n.hp - d; if (q < 1 || to > g) return to; this.burst(n); n.hd = T + SHELL; return far ? Math.min(to, g) : g; },
   stepNests() {
     const T = this.tick, M = this.mechs(); if (T % 10 === 0) { const A = []; for (const n of this.nests) { if (n.young || !n.d) { if (!n.young) this.fortify(n); continue; } const m = this.mechNear(n.x, n.y, M), d = m ? Math.hypot(n.x - m.x, n.y - m.y) : 1e9; if (d < FAR || n.near || n.al > T) A.push(n); if (d < 11 && !(n.gt > T)) this.alarm(n); // 다가오기만 해도 지키는 무리가 나온다
-      const S = n.d0 ??= n.d.length; if (n.d.length < S && !(n.al > T)) { n.rg ||= T + REGROW; if (T >= n.rg) { n.rg = 0; const o = n.d; this.fortify(n); const lost = n.d.filter(q => !o.some(p => p.x === q.x && p.y === q.y)); n.d = [...o, ...lost.slice(0, 1)]; } } else n.rg = 0; } this.hotN = A; this.defA = A.flatMap(n => n.d); this._pk = -1; }
-    for (const n of this.hotN) { if (n.hp <= 0) continue; let dead = 0; const R0 = RANK[this.rankOf(n)]; for (const d of n.d) { if (d.hp < (d.lh ?? d.mh)) { d.lh = d.hp; this.alarm(n, 1); } if (d.hp <= 0) { dead = 1; continue; } if (d.t === 'pod') { if (d.sp && T >= d.sp) { const [a, b] = R0.out, k = d.s2 ? 1 : Math.max(1, Math.round((a + this.rand() * (b - a)) * Math.min(1, this.manMul()))); d.s2 = 1; d.bt = T; d.sp = n.hl > T ? T + 360 : 0; if (!d.sp) d.s2 = 0; else { this.callOut(n, this.mixOf(n, k), d); this.events.push({ t: 'hatch', x: d.x, y: d.y }); } } continue; } if (d.cd > 0) { d.cd--; continue; } this.stepDef(n, d, this.mechNear(d.x, d.y, M)); } if (dead) { n.d = n.d.filter(d => d.hp > 0); this.defA = this.defA.filter(d => d.hp > 0); this._pk = -1; }
+      const S = n.d0 ??= n.d.length; if (n.cap) continue; if (n.d.length < S && !(n.al > T)) { n.rg ||= T + REGROW; if (T >= n.rg) { n.rg = 0; const o = n.d; this.fortify(n); const lost = n.d.filter(q => !o.some(p => p.x === q.x && p.y === q.y)); n.d = [...o, ...lost.slice(0, 1)]; } } else n.rg = 0; } this.hotN = A; this.defA = A.flatMap(n => n.d); this._pk = -1; }
+    for (const n of this.hotN) { if (n.hp <= 0) continue; let dead = 0; const R0 = this.rk(n); for (const d of n.d) { if (d.hp < (d.lh ?? d.mh)) { d.lh = d.hp; this.alarm(n, 1); } if (d.hp <= 0) { dead = 1; continue; } if (d.t === 'wall') continue; if (d.t === 'pod') { if (d.sp && T >= d.sp) { const [a, b] = R0.out, k = d.s2 ? 1 : Math.max(1, Math.round((a + this.rand() * (b - a)) * Math.min(1, this.manMul()))); d.s2 = 1; d.bt = T; d.sp = n.hl > T ? T + 360 : 0; if (!d.sp) d.s2 = 0; else { this.callOut(n, this.mixOf(n, k), d); this.events.push({ t: 'hatch', x: d.x, y: d.y }); } } continue; } if (d.cd > 0) { d.cd--; continue; } this.stepDef(n, d, this.mechNear(d.x, d.y, M)); } if (dead) { n.d = n.d.filter(d => d.hp > 0); this.defA = this.defA.filter(d => d.hp > 0); this._pk = -1; }
       if (n.al > T && n.rs > 0 && T % 90 === 0) { n.rs--; this.callOut(n, [this.menOf(n)[n.rs] || 'scout']); } }
     if (this.efly.length) this.stepAcid(); if (this.shots.length) this.stepShots(); if (this.burns.length) this.stepBurns(); if (!this.guards.length) return; for (const f of this.guards) this.stepGuard(f, this.mechNear(f.x, f.y)); if (this.guards.some(f => f.hp <= 0)) { this.guards = this.guards.filter(f => f.hp > 0); this._pk = -1; } },
   stepDef(n, d, m) {
-    const E = DEFS[d.t], R = RANK[this.rankOf(n)], T = this.tick; d.cd = 5; if (d.t === 'mortar' && !(n.hl > T)) return; let g = null, x, y;
+    const E = DEFS[d.t], R = this.rk(n), T = this.tick; d.cd = 5; if (d.t === 'mortar' && !(n.hl > T)) return; let g = null, x, y;
     if (m && Math.hypot(m.x - d.x, m.y - d.y) < E.range + 1) { g = m; x = m.x; y = m.y; }
     else if (d.t === 'mortar' || n.near && !(n.hl > T)) { let bd = E.range; /* 조용한 군락은 가까이 세운 포탑만 노리고, 습격받은 뒤에는 다른 건물도 노린다 */ for (const t of this.turrets || []) { const q = Math.hypot(t.x + 1 - d.x, t.y + 1 - d.y); if (q < bd) { bd = q; g = t; } } if (g) { x = g.x + 1; y = g.y + 1; } }
     else if (n.near) { g = this.nearB(d.x, d.y, E.range); if (g) { const s = BUILD[g.type].s / 2; x = g.x + s; y = g.y + s; } }

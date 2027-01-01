@@ -79,7 +79,7 @@ export const CONS = { deliver: '긴급 납품', rate: '생산 경쟁', raid: '�
 const lv = n => s => s.level >= n, tm = (n, m) => s => s.level >= n && s.total() <= m * 1200;
 export const ACH = [
   ['iron1', '첫 쇳물', '철괴 생산', s => s.made.iron > 0], ['goal1', '전초기지', '목표 1 달성', lv(1)], ['goal4', '기계의 시대', '목표 4 달성', lv(4)], ['goal7', '하늘과 통신', '목표 7 달성', lv(7)], ['goal10', '궤도 정거장', '목표 10 달성', lv(10)], ['goal14', '별 사이의 문', '목표 14 달성', lv(14)],
-  ['fast4', '빠른 출발', '35분 안에 목표 4 달성', tm(4, 35)], ['fast7', '속도광', '75분 안에 목표 7 달성', tm(7, 75)],
+  ['fast4', '빠른 출발', '50분 안에 목표 4 달성', tm(4, 50)], ['fast7', '속도광', '110분 안에 목표 7 달성', tm(7, 110)],
   ['tech10', '연구원', '연구 10개 완료', s => s.techs.size >= 10], ['tech30', '수석 연구원', '연구 30개 완료', s => s.techs.size >= 30], ['tech99', '모든 것을 알다', '반복 연구를 뺀 모든 연구 완료', s => s.techs.size >= Object.keys(TECHS).filter(t => !TECHS[t].rep).length], ['rep5', '끝없는 연마', '반복 연구 5단계', s => Object.values(s.rep).some(n => n >= 5)],
   ['alt5', '다른 길', '대체 레시피 5개', s => [...s.recipes].filter(r => RECIPES[r].alt).length >= 5], ['alt12', '연금술사', '대체 레시피 12개', s => [...s.recipes].filter(r => RECIPES[r].alt).length >= 12], ['find10', '발굴단', '장치 10개 열기', s => s.cnt.find >= 10],
   ['wave10', '버티는 자', '공격 10번 막기', s => s.cnt.held >= 10], ['kill500', '균수의 악몽', '균수 500마리 처치', s => s.cnt.kill >= 500], ['nest5', '개척자', '군락 5곳 제거', s => s.cnt.nest >= 5], ['queen', '여왕 사냥', '모체종 처치', s => s.cnt.queen > 0], ['root', '뿌리 뽑기', '모군락 제거', s => s.cnt.root > 0], ['clean5', '흠집 하나 없이', '피해 없이 공격 5번 막기', s => s.cnt.clean >= 5],
@@ -89,4 +89,10 @@ export const ACH = [
   ['mk10', '새 단장', '설비 10대를 신형으로 개조', s => s.cnt.mk >= 10], ['mk50', '세대교체', '설비 50대를 신형으로 개조', s => s.cnt.mk >= 50], ['hunt30', '들판의 추적자', '돌아다니는 균수 30마리 사냥', s => s.cnt.hunt >= 30], ['gold', '금빛 순간', '금빛 도약종 사냥', s => s.cnt.gold > 0], ['ores', '땅속을 읽는 눈', '모든 자원 찾아내기', s => Object.keys(TECHS).every(t => !TECHS[t].ore || s.techs.has(t)) && s.D().free !== 1], ['guard3', '길목을 여는 자', '자원을 지키는 군락 3곳 제거', s => s.cnt.guard >= 3],
   ['sc1', '시간과의 싸움', '도전 지도 "속도 시험" 성공', s => s.scen === 'win' && s.D().scen === 1], ['sc2', '마지막 보루', '도전 지도 "생존" 성공', s => s.scen === 'win' && s.D().scen === 2], ['sc3', '맑은 굴뚝', '도전 지도 "청정 공장" 성공', s => s.scen === 'win' && s.D().scen === 3],
   ['plants6', '발전 박람회', '서로 다른 발전소 6종류 짓기', s => new Set([...s.ents.values()].filter(e => BUILD[e.type].cat === 'power' && BUILD[e.type].gen).map(e => e.type)).size >= 6], ['fusion', '작은 태양', '핵융합 발전소 켜기', s => cnt(s, e => e.type === 'fusion' && e.on) > 0],
-].map(([id, n, d, f]) => ({ id, n, d, f }));
+].map(([id, n, d, f]) => ({ id, n, d, f })).concat([
+  // 1.20 초대형 업적: 값을 재는 함수와 목표 수. 얼마나 왔는지 보여 준다
+  ['g_iron', '철의 산', '철괴를 모두 합쳐 10만 개 생산', s => s.made.iron || 0, 1e5], ['g_steel', '강철 대륙', '강재를 모두 합쳐 5만 개 생산', s => s.made.steel || 0, 5e4], ['g_chip', '생각하는 행성', '집적회로를 모두 합쳐 2만 개 생산', s => s.made.chip || 0, 2e4], ['g_titan', '붉은 땅의 주인', '티타늄괴를 모두 합쳐 2만 개 생산', s => s.made.titan || 0, 2e4], ['g_gate', '별의 문지기', '관문 모듈을 모두 합쳐 200기 생산', s => s.made.gate || 0, 200],
+  ['g_rate', '쇳물 폭포', '철괴를 1분에 1,500개 생산', s => s.rate('iron'), 1500], ['g_rsteel', '제강 도시', '강재를 1분에 400개 생산', s => s.rate('steel'), 400], ['g_rchip', '반도체 제국', '집적회로를 1분에 200개 생산', s => s.rate('chip'), 200], ['g_pow', '빛나는 행성', '전기 공급 20,000', s => sup(s), 2e4],
+  ['g_big1', '별에서 온 주문', '초대형 주문 1건 완수', s => s.cnt.big || 0, 1], ['g_big5', '별들의 단골', '초대형 주문 5건 완수', s => s.cnt.big || 0, 5], ['g_big10', '별의 공장장', '초대형 주문 10건 완수', s => s.cnt.big || 0, 10], ['g_fast', '약속은 지킨다', '초대형 주문 5건을 기한 안에 완수', s => s.cnt.bigF || 0, 5],
+  ['g_cap', '수도 함락', '적의 수도 무너뜨리기', s => s.cnt.cap || 0, 1], ['g_kill', '행성 방위군', '균수 5,000마리 처치', s => s.cnt.kill || 0, 5000], ['g_mag', '떠다니는 길', '자기부상 컨베이어 500칸', s => cnt(s, 'belt4'), 500], ['g_away', '잠들지 않는 공장', '게임을 닫은 동안 물건 1만 개 생산', s => s.cnt.away || 0, 1e4],
+].map(([id, n, d, v, n2]) => ({ id, n, d, v, n2, big: 1, f: s => v(s) >= n2 })));
