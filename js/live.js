@@ -8,7 +8,7 @@ const GREY = rgb('#79838a'), SKY = rgb('#7fe0ff'), PALE = rgb('#d6f6ff'), ELEC =
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 // ---- 숫자로 된 판단 (시험할 수 있게 따로 둔다) ----
-export const charge = net => { const cap = net ? net.batts.length * BUILD.batt.cap : 0; return cap ? Math.max(0, Math.min(1, net.en / cap)) : 0; };
+export const charge = net => { const cap = net ? net.batts.length * BUILD.batt.cap * (net.bk || 1) : 0; return cap ? Math.max(0, Math.min(1, net.en / cap)) : 0; };
 export const cells = f => Math.floor(f * 4 + 1e-6); // 다 찬 네모의 수. 25%마다 하나
 export const battMode = net => !net ? 'none' : net.dis > .5 ? 'out' : net.chg > .5 ? 'in' : 'idle';
 export const pumpHard = e => e.rate >= BUILD[e.type].rate * .6; // 물가에서 퍼 올리는가, 지하수인가

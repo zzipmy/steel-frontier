@@ -28,7 +28,7 @@ export function setupShop(X) {
       const s = S(), all = s.lineOf(e), ids = lineIds(e), up = s.beltNext(e.type, true), dn = s.beltNext(e.type, false), hi = LADDER[LADDER.indexOf(e.type) + 1]; const one = (to, u) => { const L = part(ids, to, u); return `<button class="btn ${u ? 't' : ''} bltb" data-blt="${u ? 'up' : 'dn'}"><b>${u ? '▲' : '▼'} ${BUILD[to].n}</b><small>${L.length}칸, 분당 ${BUILD[to].speed * 15}개</small><span>${costOf(s.swapCost(L, to))}</span></button>`; };
       return `${U.joinBox(e)}<h3>등급 바꾸기 <small>지금 분당 ${BUILD[e.type].speed * 15}개</small></h3><div class="seg"><button data-blt="one" aria-pressed="${!!X.pref.b1}">이 칸만</button><button data-blt="all" aria-pressed="${!X.pref.b1}">이어진 줄 ${all.length}칸</button></div><div class="row bltr">${dn ? one(dn, false) : ''}${up ? one(up, true) : hi ? `<p>연구 "${techOf(hi)}"를 마치면 ${BUILD[hi].n}로 올릴 수 있습니다.</p>` : ''}</div>`; },
     bar: () => `<div class="wonbar">${COIN}<b id="wonv">${won(S().won)}</b><small>물건을 누르면 ${BUNDLE}개, 꾹 누르면 계속 팝니다</small></div>`,
-    cell: (k, html) => PRICE[k] ? `<button class="cell sellc" data-sell="${k}">${html}<em>${won(PRICE[k])}</em></button>` : `<div class="cell">${html}</div>`,
+    cell: (k, html) => PRICE[k] ? `<button class="cell sellc" data-sell="${k}">${html}<em>${won(Math.round(PRICE[k] * X.sim.fx.price * 10) / 10)}</em></button>` : `<div class="cell">${html}</div>`,
     refresh: bar,
     // 돈이 모자랄 때 본부 창고로 보내는 단추
     need: n => S().won >= n ? '' : `<div class="row"><button class="btn t" data-a="stock">본부 창고에서 물건 팔기 (${won(n - S().won)} 부족)</button></div>`,

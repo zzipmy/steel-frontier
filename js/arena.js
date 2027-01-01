@@ -3,7 +3,7 @@
 import { Sim, W, H, kind } from './sim.js';
 import { BUILD, RECIPES, ENEMY, TPS } from './data.js';
 import { CLS, MECH, mechSum, mechRank } from './mech.js';
-import { TRAITS } from './traits.js'; import { UTIL } from './util.js'; import { GX } from './gunx.js';
+import { TRAITS } from './traits.js'; import { ARDECK } from './deck.js'; import { UTIL } from './util.js'; import { GX } from './gunx.js'; import { SKILL } from './support.js';
 const C = W / 2, M = C + .5, PREP = 5 * 60 * TPS, LATE = 45 * TPS;
 
 // 시뮬레이션에서 지을 수 있는 것과, 이미 지어져 있는 기지
@@ -76,12 +76,8 @@ export const AUP = {
 };
 export const aupCost = (k, n) => Math.round(AUP[k].c * 1.38 ** n / 10) * 10, aupSec = n => 8 + 4 * n;
 // ---- 전술 지원: 누르고 지도에서 자리를 고른다 ----
-export const SKILL = {
-  strike: { n: '궤도 포격', d: '고른 곳에 포탄 여섯 발이 떨어집니다', cd: 45, r: 5 },
-  frost:  { n: '급속 냉각', d: '둘레 7칸의 적을 4초 동안 얼립니다', cd: 40, r: 7 },
-  dome:   { n: '긴급 보호막', d: '둘레 9칸의 건물이 7초 동안 다치지 않고 내구도 25%를 되찾습니다', cd: 70, r: 9 },
-};
-const DECK = ['gun', 'volt', 'chain', 'pierce', 'slow', 'boom', 'thorn', 'last', 'hot', 'hub', 'mend', 'phoenix', 'amech', 'ahull', 'amini', 'aheal', 'atime', 'agold', 'acool', 'abig', 'afrz', 'ahp', 'alast', 'atrio']; // 여기서 나오는 특성 카드
+export { SKILL };
+const DECK = ['gun', 'volt', 'chain', 'pierce', 'slow', 'boom', 'thorn', 'last', 'hot', 'hub', 'mend', 'phoenix', 'amech', 'ahull', 'amini', 'aheal', 'atime', 'agold', 'acool', 'abig', 'afrz', 'ahp', 'alast', 'atrio', ...ARDECK]; // 여기서 나오는 특성 카드
 const freshAr = () => ({ lv: 0, w: 0, st: 'prep', t: 0, q: 0, qt: 0, at: [], mod: null, up: {}, wk: [], cd: {}, fx: [], cap: null, lost: [], who: 'all', kills: 0, nest: 0, t0: 0, dn: 0, al: 0, a3: 0, rk: 0, fm: null, ut: {} });
 
 export class Arena extends Sim {
@@ -111,10 +107,10 @@ export class Arena extends Sim {
   upTime(n) { return Math.round(super.upTime(n) * .4); }
   miniPart() { return Math.min(1, this.fx.ami); }
   // 소형 전투 기체는 본체의 강화와 숙련도를 그대로 따라간다
-  mechStat(m = this.mech) { const S = super.mechStat(m.mini && this.mech ? { ...m, up: this.mech.up, k: this.mech.k } : m), p = m.mini ? this.miniPart() : 1; S.dmg *= this.fx.am * p; S.hp = Math.round(S.hp * this.fx.ah * p); return S; }
+  mechStat(m = this.mech) { const S = super.mechStat(m.mini && this.mech ? { ...m, up: this.mech.up, k: this.mech.k } : m), p = m.mini ? this.miniPart() : 1; S.dmg *= p; S.hp = Math.round(S.hp * p); return S; }
   addMini(quiet) { const i = this.minis.length, [x, y] = this.spot(i); const m = { mini: 1, c: this.mech.c, sg: 0, x, y, a: 0, t: 0, hp: 1, up: this.mech.up, k: 0, cd: i * 7, sk: 0, o: null, off: 0, no: i }; this.minis.push(m); m.hp = this.mechStat(m).hp; if (!quiet) this.events.push({ t: 'amini', x, y, n: i + 1 }); return m; }
   spot(i) { const [x, y] = this.mechHome(); return [x + (i % 2 ? 1 : -1) * (3 + (i >> 1) * 3), y + 1.5 + (i >> 1)]; } // 본부 옆에서 서는 자리
-  mechFell(m, f) { const x = this.mech; super.mechFell(m, f); if (m.mini && x) { m.k--; x.k++; } if (this.fx.ae) { const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * this.fx.ae); } }
+  mechFell(m, f) { const x = this.mech; super.mechFell(m, f); if (m.mini && x) { m.k--; x.k++; } }
   stepMech() { for (const m of this.xm) { m.c = this.mech.c; const h = m.mini && !m.off ? this.mechStat(m).hp : 0; if (h && m.mh && h > m.mh) m.hp += h - m.mh; m.mh = h; super.stepMech(m); if (m.off === 0 && m.mini && !m.o && m.fresh) { [m.x, m.y] = this.spot(m.no); m.fresh = 0; } } const r = mechRank(this.mech); if (r > this.ar.rk) { this.ar.rk = r; for (const m of this.mechs()) { const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * .3); } this.events.push({ t: 'arank', n: r, x: this.mech.x, y: this.mech.y }); } }
   downMech(m = this.mech) { super.downMech(m); m.off = this.tick + (m.mini ? 45 : 60) * TPS; m.fresh = 1; }
   // 명령은 고른 기체들에게 간다. 소형 전투 기체는 본체 양옆에 벌려 선다
@@ -126,7 +122,7 @@ export class Arena extends Sim {
   wide(k) { return super.wide(k) + (k === 'guard' ? .15 * this.aup('gun') : 0); }
   rangeOf(t) { return super.rangeOf(t) * (1 + .05 * this.aup('range')); }
   fitTraits() { super.fitTraits(); this.fx.hubd += .5 * this.aup('hub'); if (this.fx.a3 && !this.ar.a3 && this.mech) { this.ar.a3 = 1; this.addMini(); } }
-  traitPool() { const w = this.ar.w; return DECK.filter(k => (this.trait[k] || 0) < TRAITS[k].max && (k !== 'amini' || w >= 3) && !(w > 6 && ['thorn', 'boom'].includes(k))); }
+  traitPool() { const w = this.ar.w; return DECK.filter(k => (this.trait[k] || 0) < TRAITS[k].max && !this.tx.ban.includes(k) && (TRAITS[k].need ? this.mixOk(k) : !ARDECK.includes(k) || !TRAITS[k].on || TRAITS[k].on(this)) && (k !== 'amini' || w >= 3) && !(w > 6 && ['thorn', 'boom'].includes(k))); }
   redeal() { if (!this.deal || this.won < 400) return false; this.won -= 400; this.dealTraits(true); return true; }
   buyUp(k) { const U = AUP[k], A = this.ar, n = this.aup(k); if (!U) return { err: '없는 강화입니다' }; if (U.max && n >= U.max) return { err: '끝까지 올렸습니다' }; if (A.wk.some(q => q.k === k)) return { err: '이미 올리는 중입니다' }; const c = aupCost(k, n); if (this.won < c) return { err: '돈이 부족합니다. 적과 군락을 잡아 모으세요' }; this.won -= c; const t = aupSec(n) * TPS; A.wk.push({ k, left: t, all: t }); this.rev++; return { ok: 1, sec: aupSec(n) }; }
 

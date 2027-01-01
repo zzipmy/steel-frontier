@@ -25,9 +25,9 @@ export const Mids = {
   midNear(m) { return this.mechs().some(o => Math.hypot(o.x - m.x, o.y - m.y) <= FINDR + 1); },
   fixMid(no) {
     const m = this.mids.find(m => m.no === no), c = MIDCOST[no]; if (!m || m.st) return { err: '이미 고쳤습니다' }; if (!this.midNear(m)) return { err: '전투 기체가 곁에 있어야 고칠 수 있습니다' }; for (const k in c) if (!(this.stock[k] >= c[k])) return { err: '재료가 부족합니다' };
-    for (const k in c) { this.stock[k] -= c[k]; this.use(k, c[k]); } m.st = 1; m.mk = 1; m.off = this.tick + MID.make * TPS; this.add1('mid'); this.rev++; return { ok: 1 }; },
+    for (const k in c) { this.stock[k] -= c[k]; this.use(k, c[k]); } m.st = 1; m.mk = 1; m.off = this.tick + MID.make * TPS; this.add1('mid'); this.earn('mid'); this.rev++; return { ok: 1 }; },
   // 본체의 강화 단계를 절반만 물려받은 기총형. 주포 특화와 추가 무기와 드론은 없다
-  midStat(m) { const u = this.mech?.up || {}, up = {}; for (const p in u) if (!p.startsWith('x_')) up[p] = u[p] * MID.part; const S = this.mechStat({ c: 'gun', up, k: (this.mech?.k || 0) * MID.part ** 2, sg: 0 }); S.x = S.out = S.pct = 0; S.dmg *= MID.dmg; S.fix = MID.fix; return S; },
+  midStat(m) { const u = this.mech?.up || {}, up = {}; for (const p in u) if (!p.startsWith('x_')) up[p] = u[p] * (MID.part + this.fx.midp); const S = this.mechStat({ c: 'gun', up, k: (this.mech?.k || 0) * MID.part ** 2, sg: 0 }); S.x = S.out = S.pct = 0; S.dmg *= MID.dmg * this.fx.midd; S.fix = MID.fix; return S; },
   // 장치나 고장 난 기체 곁으로 보낸다. 본체가 갈 수 있으면 누구를 골랐든 본체가 간다
   sendMech(x, y) { if (this.xm || !this.mech || this.mech.off) { const w = this.who; this.who = 'all'; const r = this.orderMech('move', x, y); this.who = w; return r; } return this.order1(this.mech, 'move', x, y); },
   midSpot(no) { const [x, y] = this.mechHome(); return [x + (no === 0 ? -3.6 : no === 1 ? 3.6 : 0), y + (no === 2 ? 4 : 1.4)]; },
@@ -50,7 +50,7 @@ export const Mids = {
   ctrThick(c) { if (c.tk !== this.tick) { c.tk = this.tick; let k = c.left; for (const f of this.guards) if (f.ch === c.id && f.hp > 0) k++; c.al = k; } return c.al > c.n * CTR.thick; }, // 무리가 아직 많이 남았는가
   ctrLv() { const d = String(this.diff); return d.startsWith('easy') ? 'easy' : d.startsWith('hard') ? 'hard' : 'normal'; },
   ctrPow() { return CTR.base[this.ctrLv()] * (this.ctr.p || 1); }, // 개체의 세기. 150마리도 순식간에 잡으면 수 대신 세기가 오른다
-  ctrSize() { return Math.round(CTR.n * this.ctr.m); },
+  ctrSize() { return Math.round(CTR.n * this.ctr.m * this.fx.ctr); },
   counter(n, s) { if (this.ar || n.young || !this.manMul() || !this.byMech(n)) return false; const N = this.ctrSize(); this.ctr.L.push({ id: this.nextId++, x: n.x, y: n.y, s, n: N, left: N, out: 0, t0: this.tick }); this.events.push({ t: 'ctr', x: n.x + .5, y: n.y + .5, n: N, s }); return true; },
   // 가까운 군락은 도약종만, 멀리 갈수록 그 군락의 종류가 섞인다
   ctrMix(n, N) { const k = this.rankOf(n), part = [0, .06, .14, .2, .24, .24, .24][k], L = []; for (let i = 0; i < N; i++) L.push(this.rand() < part ? this.mixOf(n, 1)[0] : this.region ? 'ember' : k > 1 && this.rand() < .35 ? 'dart' : 'scout'); return L; },

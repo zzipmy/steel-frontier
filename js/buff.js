@@ -29,7 +29,7 @@ export const Buffs = {
   wide(k) { return this.bfT?.['*']?.[k] || 0; }, // 공장 전체 버프
   bfSum() { this.bfT = null; for (const b of this.buffs) { this.bfT ||= {}; ((this.bfT[b.ty] ||= {})[b.k] ||= 0); this.bfT[b.ty][b.k] += b.v; } this.dirty = true; this.rev++; },
   bfFor(type) { const k = kind(type); return Object.keys(BUFF).filter(b => BUFF[b].ok(k, type) && !(k === 'lab' && b === 'twin')); },
-  roll(k, q, wide, l = 1) { const B = BUFF[k], g = Math.max(1, Math.min(3, q)) - 1, [a, b] = B.m[g], lo = g && B.v[g] > B.v[g - 1] ? B.v[g - 1] : B.v[g]; let v = lo + (B.v[g] - lo) * this.rand(); if (wide && ['make', 'twin', 'gen', 'fuel'].includes(k)) v = Math.max(k === 'twin' ? .1 : .3, v * WIDE); const [pv, pm] = lvUp(l); if (B.u) v = B.u.endsWith('-') ? Math.min(.8, v * pv) : v * pv; return { k, v: Math.round(v * 20) / 20, m: Math.round((a + (b - a) * this.rand()) * pm) }; },
+  roll(k, q, wide, l = 1) { const B = BUFF[k], g = Math.max(1, Math.min(3, q)) - 1, [a, b] = B.m[g], lo = g && B.v[g] > B.v[g - 1] ? B.v[g - 1] : B.v[g]; let v = lo + (B.v[g] - lo) * this.rand(); if (wide && ['make', 'twin', 'gen', 'fuel'].includes(k)) v = Math.max(k === 'twin' ? .1 : .3, v * WIDE); const [pv, pm] = lvUp(l); if (B.u) v = B.u.endsWith('-') ? Math.min(.8, v * pv * this.fx.bfp) : v * pv * this.fx.bfp; return { k, v: Math.round(v * 20) / 20, m: Math.round((a + (b - a) * this.rand()) * pm * this.fx.bfl) }; },
   // 고친 건물에 거는 버프. 이미 걸려 있던 것보다 약하면 시간만 늘린다
   buffOne(id, q, l = 1) { const e = this.ents.get(id); if (!e || q < 1) return null; const L = this.bfFor(e.type); if (!L.length) return null; L.push(...L.filter(k => k === 'make' || k === 'gen')); /* 생산과 발전이 두 배 자주 나온다 */ const b = this.roll(L[this.rand() * L.length | 0], q, 0, l); this.putBf(id, [b]); this.add1('buff'); return b; },
   // 새 버프를 앞에 두고, 남은 자리에는 아직 걸려 있던 다른 종류를 남긴다(건물 하나에 두 개까지). 같은 종류면 센 쪽과 긴 쪽
@@ -37,10 +37,11 @@ export const Buffs = {
   // 버프 두 개: 한 등급 낮은 것을 서로 다른 종류로
   duoFor(id, q, l) { const e = this.ents.get(id), L = e ? this.bfFor(e.type) : []; if (L.length < 2 || q < 1 || l < DUO) return null; const a = L.splice(this.rand() * L.length | 0, 1)[0], b = L[this.rand() * L.length | 0]; return [a, b].map(k => this.roll(k, Math.max(1, q - 1), 0, l)); },
   buffWide(ty, b) { const o = this.buffs.find(x => x.k === b.k && x.ty === ty), u = this.tick + b.m * 60 * TPS; if (o) { o.v = Math.max(o.v, b.v); o.u = Math.max(o.u, u); } else this.buffs.push({ k: b.k, ty, v: b.v, u }); this.add1('buff'); this.bfSum(); },
+  chgMax() { return this.fx.arcn ? 5 : CHARGE.max; }, chgGap() { return CHARGE.gap * (this.fx.arcn ? .8 : 1); }, // 보상 기회의 최대 개수와 차는 시간(분)
   stepBuff() { // 1초마다
     for (const id of this.bfs) { const e = this.ents.get(id); if (!e?.bf) { this.bfs.delete(id); continue; } for (const k of ['bf2', 'bf']) if (e[k] && this.tick >= e[k].u) { if (e[k].k === 'gen') this.dirty = true; delete e[k]; this.rev++; } if (!e.bf && e.bf2) { e.bf = e.bf2; delete e.bf2; } if (!e.bf) this.bfs.delete(id); }
     if (this.buffs.some(b => b.u <= this.tick)) { this.buffs = this.buffs.filter(b => b.u > this.tick); this.bfSum(); }
-    const A = this.arc, T = this.total(); if (A.n >= CHARGE.max) A.at = T; else if (T - A.at >= CHARGE.gap * 60 * TPS) { A.n++; A.at = T; } },
+    const A = this.arc, T = this.total(); if (A.n >= this.chgMax()) A.at = T; else if (T - A.at >= this.chgGap() * 60 * TPS) { A.n++; A.at = T; } },
 
   // 운 좋게 받는 물건 하나
   luckyItem(q, l = 1) { if (this.rand() >= .1 + .07 * q + .04 * (l - 1)) return null; const r = this.rand(), k = r < .4 ? 'cpu' : r < .7 || this.tier() < 2 ? 'medal' : 'kit'; this.reward({ [k]: 1 }); return k; },

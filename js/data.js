@@ -307,7 +307,7 @@ export const WARTIER = 2, WARWAIT = 2; // 이 티어부터 공격이 시작되�
 export const REST = .5; // 일이 없어 멈춘 채광, 제조 설비가 쓰는 전기 비율
 export const MKUP = { sp: 1.4, pw: 1.2 }; // 신형: 속도와 전기 배수
 // 돌아다니는 균수: cap 한 지역의 최대 마리 수, gap 새 무리가 나오는 간격(초), r 군락에서 벗어나는 거리(칸), near 이만큼 다가온 건물에 성냄, mad 성난 시간(초)
-export const WILD = { cap: 36, gap: 50, r: [18, 42], near: 3.2, mad: 14, gold: .06 };
+export const WILD = { fill: 3, /* 건물 셋을 부수면 분이 풀려 2분 동안 얌전하다 */ cap: 36, gap: 50, r: [18, 42], near: 3.2, mad: 14, gold: .06 };
 export const DRONE = { v: .25, carry: 20, n: 2, wait: 200, turn: 60 }; // 드론: 한 틱에 가는 칸, 적재량, 기지마다 대수, 덜 차도 떠나는 시간, 한 번 싣거나 내리는 시간
 export const PAD = { load: 200, wait: 600, fly: 400 }; // 발사대: 한 번에 보내는 양, 덜 차도 쏘는 시간, 도착까지 걸리는 시간
 export const BOOST = { eff: .5, max: 4 }; // 신호탑: 부품 효과의 비율, 한 설비가 받는 최대 개수

@@ -15,7 +15,7 @@ export const Util = {
   utLeft(k) { return Math.max(0, (this.mech?.ua?.[k] || 0) - this.tick); }, // 효과가 남은 틱
   utWait(k) { return Math.max(0, (this.mech?.uc?.[k] || 0) - this.tick); }, // 다시 쓰기까지 남은 틱
   utSec(k) { return UTIL[k].sec + UTIL[k].more * this.utLv(k); },
-  utCd(k) { return Math.round(UTIL[k].cd * .93 ** this.utLv(k)); },
+  utCd(k) { return Math.round(UTIL[k].cd * .93 ** this.utLv(k) * this.fx.mcd); },
   useUtil(k) {
     const U = UTIL[k], m = this.mech; if (!U || !m || m.mk) return { err: '기체가 없습니다' }; if (!this.utHas(k)) return { err: '연구를 먼저 마쳐야 합니다' }; if (!this.mechs().length) return { err: '기체가 다시 일어난 뒤에 쓸 수 있습니다' }; const w = this.utWait(k); if (w) return { err: `${U.n}은 ${Math.ceil(w / TPS)}초 뒤에 다시 쓸 수 있습니다`.replace('수은', '수는').replace('사은', '사는') };
     if (k === 'mend' && this.mechs().every(o => o.hp >= this.mechStat(o).hp)) return { err: '내구도가 가득 차 있습니다' }; (m.ua ||= {})[k] = this.tick + this.utSec(k) * TPS; (m.uc ||= {})[k] = this.tick + this.utCd(k) * TPS; this.add1('util'); this.events.push({ t: 'util', k, x: m.x, y: m.y }); return { ok: 1 }; },

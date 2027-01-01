@@ -23,12 +23,12 @@ export const Late = {
     if (!this.bigOn()) return null; const i = this.cnt.big || 0; if (this._bg?.big === i + 1) return this._bg; const b = BIG[i % BIG.length], lap = Math.floor(i / BIG.length), k = 1 + lap * .6, need = {}; for (const q in b.need) need[q] = lap ? five(b.need[q] * k) : b.need[q];
     return this._bg = { ...b, n: lap ? `${b.n} ${lap + 1}차` : b.n, need, big: i + 1, builds: [], recipes: [], par: Math.round(b.par * (1 + lap * .3)) }; },
   bigLeft() { const g = this.bigGoal(); if (!g) return 0; this.cnt.bigT ??= this.total(); return Math.max(0, this.cnt.bigT + g.par * 1200 - this.total()); }, // 남은 기한(틱). 처음 볼 때부터 센다
-  bigDone(m) { const fast = this.bigLeft() > 0, rw = { medal: m.medal * (fast ? 2 : 1), cpu: 2 + (fast ? 1 : 0), kit: 3 }; this.add1('big'); if (fast) this.add1('bigF'); this.cnt.bigT = this.total(); this.reward(rw); this.won += 20000 + (m.big - 1) * 5000; this.given = {}; this.events.push({ t: 'big', m, rw, fast, won: 20000 + (m.big - 1) * 5000 }); return true; },
+  bigDone(m) { const fast = this.bigLeft() > 0, rw = { medal: m.medal * (fast ? 2 : 1), cpu: 2 + (fast ? 1 : 0), kit: 3 }; this.add1('big'); if (fast) this.add1('bigF'); this.cnt.bigT = this.total(); this.reward(rw); this.won += 20000 + (m.big - 1) * 5000; this.given = {}; this.earn('big'); this.events.push({ t: 'big', m, rw, fast, won: 20000 + (m.big - 1) * 5000 }); return true; },
 
   // ---- 닫은 동안의 생산 ----
   // 최근 몇 분의 평균으로 만든 양에서 쓴 양을 뺀 값(분당)
   netRate() { const L = (this.mh || []).slice(-AWAY.span), o = {}; if (L.length) for (const { m, u } of L) { for (const k in m) o[k] = (o[k] || 0) + m[k] / L.length; for (const k in u) o[k] = (o[k] || 0) - u[k] / L.length; } else if (this.hist.length) { const f = 12 / this.hist.length; for (const h of this.hist) for (const k in h) o[k] = (o[k] || 0) + h[k] * f; for (const h of this.histU) for (const k in h) o[k] = (o[k] || 0) - h[k] * f; } for (const k in o) if (!(o[k] > .01) || !ITEMS[k] || ITEMS[k].fl) delete o[k]; return o; },
   restWork(sec) { // 저장한 때부터 지난 시간(초)으로 셈한다. 시계가 거꾸로 갔으면 0
-    if (!(sec >= AWAY.min) || this.D().free || this.D().scen || this.ar || this.lost) return null; const s = Math.min(sec, AWAY.max), R = this.netRate(), got = {}; for (const k in R) { const n = Math.floor(R[k] * AWAY.rate * s / 60 + 1e-6); if (n > 0) { got[k] = n; this.stock[k] = (this.stock[k] || 0) + n; this.made[k] = (this.made[k] || 0) + n; this.cnt.away = (this.cnt.away || 0) + n; } }
+    if (!(sec >= AWAY.min) || this.D().free || this.D().scen || this.ar || this.lost) return null; const s = Math.min(sec, AWAY.max), R = this.netRate(), got = {}; for (const k in R) { const n = Math.floor(R[k] * (AWAY.rate + this.fx.away) * s / 60 + 1e-6); if (n > 0) { got[k] = n; this.stock[k] = (this.stock[k] || 0) + n; this.made[k] = (this.made[k] || 0) + n; this.cnt.away = (this.cnt.away || 0) + n; } }
     return { sec: s, real: sec, got, cut: sec > AWAY.max }; },
 };

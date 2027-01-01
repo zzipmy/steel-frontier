@@ -1,9 +1,9 @@
 // 0.8~1.0에서 더한 체계: 드론, 조건 제어, 신호탑, 임무와 의뢰, 훈장, 두 번째 지역. sim.js가 Sim에 붙인다
 import { ITEMS, RECIPES, BUILD, MILESTONES, DRONE, PAD, BOOST, NEST, KIT, SCEN, START, TPS, diffOf } from './data.js';
-import { MISSIONS, PERKS, SUPPLY, CON } from './goals.js'; import { perkSec } from './war.js';
+import { MISSIONS, PERKS, SUPPLY, CON } from './goals.js'; import { perkSec } from './war.js'; import { HELDN } from './traits.js';
 import { Sim, W, H, DX, DY, kind, minerOut, ORES } from './sim.js';
 const sum = o => { let n = 0; for (const k in o) n += o[k]; return n; };
-export const SHARED = ['techs', 'recipes', 'builds', 'level', 'given', 'rep', 'tp', 'tech', 'over', 'shells', 'cpu', 'choice', 'made', 'medal', 'won', 'perk', 'mis', 'cnt', 'scen', 'con', 'nextCon', 'trait', 'picks', 'deal', 'dealN', 'kits', 'diary', 'arc', 'mech', 'mids', 'who', 'ctr', 'works', 'hz', 'vt', 'sm']; // 두 지역이 함께 쓰는 진행 상황
+export const SHARED = ['techs', 'recipes', 'builds', 'level', 'given', 'rep', 'tp', 'tech', 'over', 'shells', 'cpu', 'choice', 'made', 'medal', 'won', 'perk', 'mis', 'cnt', 'scen', 'con', 'nextCon', 'trait', 'picks', 'deal', 'dealN', 'tx', 'kits', 'diary', 'arc', 'mech', 'mids', 'who', 'ctr', 'sup', 'works', 'hz', 'vt', 'sm']; // 두 지역이 함께 쓰는 진행 상황
 export const More = {
   D() { return diffOf(this.diff); },
   total() { return this.tick + (this.other?.tick || 0); }, // 두 지역을 합친 플레이 시간
@@ -25,9 +25,9 @@ export const More = {
 
   // ---- 운반 드론: 날아가는 드론은 출발, 도착, 귀환 시각만 기억해서 수백 대여도 가볍다 ----
   drones() { return DRONE.n + this.bonus.dron; },
-  wing(empty) { return DRONE.v * this.bonus.wing * (empty ? this.fx.empty : 1); }, // 한 틱에 나는 칸
-  hover() { return Math.round(DRONE.turn / this.bonus.dock); }, // 한 번 싣거나 내리는 틱 수
-  carry() { return DRONE.carry + this.bonus.carry; },
+  wing(empty) { return DRONE.v * this.bonus.wing * this.fx.wing * (empty ? this.fx.empty : 1); }, // 한 틱에 나는 칸
+  hover() { return Math.round(DRONE.turn / this.bonus.dock / this.fx.dock); }, // 한 번 싣거나 내리는 틱 수
+  carry() { return Math.round((DRONE.carry + this.bonus.carry) * this.fx.cargo); },
   heldIn(e) { return sum(e.inv); },
   dropFor(e, k, n) { const R = BUILD.dport.range; let b = null, bs = -1e9; for (const u of this.ports8) { if (u === e || u.sm !== 'drop' || u.flt && u.flt !== k || !u.net?.sup) continue; const d = Math.hypot(u.x - e.x, u.y - e.y); if (d > R) continue; const r = BUILD.dport.cap - sum(u.inv) - u.inc; if (r < Math.min(n, this.carry())) continue; const v = (u.flt ? 1000 : 0) + r / BUILD.dport.cap * 100 - d * .3; if (v > bs) { bs = v; b = u; } } return b; },
   stepDrone(e) {
@@ -63,10 +63,10 @@ export const More = {
 
   // ---- 임무 ----
   mission(t) { if (t === 'red' && !this.other) return null; return MISSIONS[t][this.mis[t] || 0] || null; },
-  reward(rw) { for (const k in rw) if (k === 'cpu') this.cpu += rw[k]; else if (k === 'kit') this.kits += rw[k]; else if (k === 'medal') this.medal += rw[k]; else if (k === 'shell') { this.shells += rw[k]; this.offer(); } else this.stock[k] += rw[k]; },
+  reward(rw) { for (const k in rw) if (k === 'cpu') this.cpu += rw[k]; else if (k === 'kit') this.kits += rw[k]; else if (k === 'medal') this.medal += rw[k]; else if (k === 'won') this.won += rw[k]; else if (k === 'shell') { this.shells += rw[k]; this.offer(); } else this.stock[k] += rw[k]; },
   stepGoals() { // 2초마다
     if (this.D().free) return; for (const t in MISSIONS) { const m = this.mission(t); if (m && m.v(this) >= m.n2) { const rw = this.misCpu(t) ? { ...m.rw, cpu: 1 } : m.rw; this.mis[t] = (this.mis[t] || 0) + 1; this.reward(rw); this.events.push({ t: 'mis', m, rw, track: t }); } }
-    if (this.fight && !this.foes.length) { const n = (this.cnt.lostB || 0) - this.fight.lost, w = this.fight.n; this.fight = null; if (w) { this.add1('held', w); if (!n) this.add1('clean', w); } this.events.push({ t: 'held', n }); this.askNow('war'); }
+    if (this.fight && !this.foes.length) { const n = (this.cnt.lostB || 0) - this.fight.lost, w = this.fight.n; this.fight = null; if (w) { const h = this.cnt.held || 0; this.add1('held', w); if (Math.floor((h + w) / HELDN) > Math.floor(h / HELDN)) this.earn('held'); if (!n) this.add1('clean', w); if (this.lucky(this.fx.blood)) this.earn('blood'); } this.events.push({ t: 'held', n }); this.askNow('war'); }
     this.stepCon(); this.stepScen(); },
 
   // ---- 긴급 의뢰: 받을지 말지는 고를 수 있고, 실패해도 잃는 것은 없다 ----
@@ -93,14 +93,15 @@ export const More = {
     if (!made.length) return null; const k = pick(made), r = this.rate(k), five = v => Math.max(10, Math.round(v / 5) * 5); return t === 'rate' ? { ...base, k, n: Math.ceil(r * 1.3 + 1), hold: 2 * M, min: 12, rw: { ...base.rw, medal: 2 } } : { ...base, k, n: Math.min(3000, five(r * 5 + Math.min(this.stock[k], r * 20) * .3)), min: 10 }; },
   acceptCon() { const c = this.con; if (!c || c.on) return false; const now = this.total(); c.on = 1; c.end = now + c.min * 1200; if (c.t === 'raid') c.at = now + 90 * TPS; return true; },
   giveCon() { const c = this.con; if (c?.t !== 'deliver' || this.stock[c.k] < c.n) return false; this.stock[c.k] -= c.n; this.use(c.k, c.n); if (!c.on) c.on = 1; this.endCon(true); return true; },
-  endCon(ok) { const c = this.con; this.con = null; this.nextCon = this.total() + (CON.gap[0] + this.rand() * (CON.gap[1] - CON.gap[0])) * 1200 * (ok === null ? .6 : 1); if (c.t === 'meteor' && !ok) this.finds = this.finds.filter(f => f.x !== c.x || f.y !== c.y); if (ok) { this.reward(c.rw); this.add1('con'); } this.events.push({ t: 'conEnd', c, ok }); this.rev++; },
+  endCon(ok) { const c = this.con; this.con = null; this.nextCon = this.total() + (CON.gap[0] + this.rand() * (CON.gap[1] - CON.gap[0])) * 1200 * (ok === null ? .6 : 1); if (c.t === 'meteor' && !ok) this.finds = this.finds.filter(f => f.x !== c.x || f.y !== c.y); if (ok) { this.reward(c.rw); this.medal += this.fx.con; this.add1('con'); } this.events.push({ t: 'conEnd', c, ok }); this.rev++; },
   raid(n, size) { this.fight ||= { lost: this.cnt.lostB || 0, n: 0 }; for (let i = 0; i < size; i++) this.spawn(this.breed(this.wave, this.rand()), n.x + this.rand() * 6 - 3, n.y + this.rand() * 6 - 3); this.events.push({ t: 'wave', n: size, x: n.x, y: n.y }); },
   breed(w, r) { if (this.region) return w >= 6 && r < .1 ? 'siege' : r > .26 && r < .35 ? 'shell' : r < .35 ? 'ram' : r > .96 ? 'mend' : r > .82 ? 'spit' : r > .74 ? 'burst' : 'ember'; return w >= 11 && r < .04 ? 'split' : w >= 9 && r < .12 ? 'siege' : w >= 8 && r > .32 && r < .4 ? 'shell' : w >= 3 && r < .4 ? 'ram' : w >= 10 && r > .96 ? 'mend' : w >= 6 && r > .82 ? 'spit' : w >= 4 && r > .73 ? 'dart' : w >= 5 && r > .67 ? 'burst' : 'scout'; },
 
   // ---- 훈장 ----
   // 이번과 다음 목표의 납품 품목은 한 번이라도 직접 만든 뒤에만 보급한다 (보급만으로 단계를 건너뛰지 않게)
   supply(i) { for (i = Math.min(i, SUPPLY.length - 1); i >= 0; i--) { const c = { ...SUPPLY[i] }; for (const g of [MILESTONES[this.level], MILESTONES[this.level + 1]]) for (const k in g?.need || {}) if (!this.made[k]) delete c[k]; if (Object.keys(c).length) return c; } return { iron: 120 }; },
-  buyPerk(p) { const P = PERKS[p]; if (!P || this.medal < P.c || (this.perk[p] || 0) >= P.max || this.working('perk', p)) return false; this.medal -= P.c; if (p === 'box') this.reward(this.supply(this.level + 2)); else if (p === 'calm') { this.nextWave = Math.max(this.nextWave, this.tick + 10 * 1200); this.pend = null; } else this.startWork('perk', p, perkSec(this.perk[p] || 0)); this.dirty = true; return true; },
+  perkCost(p) { return p === 'card' ? Math.min(10, PERKS.card.c + (this.cnt.buy || 0)) : PERKS[p].c; },
+  buyPerk(p) { const P = PERKS[p]; if (!P || this.medal < this.perkCost(p) || (this.perk[p] || 0) >= P.max || this.working('perk', p)) return false; this.medal -= this.perkCost(p); if (p === 'card') { this.add1('buy'); this.earn('buy'); } else if (p === 'box') this.reward(this.supply(this.level + 2)); else if (p === 'calm') { this.nextWave = Math.max(this.nextWave, this.tick + 10 * 1200); this.pend = null; } else this.startWork('perk', p, perkSec(this.perk[p] || 0)); this.dirty = true; return true; },
   usePerk(p) { const b = this.bonus; if (p === 'hubp') b.hub += 40; if (p === 'hand') b.hand++; if (p === 'dig') b.drill += .06; if (p === 'gun') b.dmg += .1; if (p === 'lab') b.lab += .12; if (p === 'dron') b.dron++; },
 
   // ---- 도전 지도의 승패 ----

@@ -19,12 +19,12 @@ export const won = n => Math.floor(n).toLocaleString('ko-KR') + '원';
 
 export const Trade = {
   // ---- 판매와 돈 ----
-  sell(k, n) { n = Math.min(Math.floor(n), Math.floor(this.stock[k] || 0)); if (!(n > 0) || !PRICE[k]) return { n: 0, won: 0 }; const w = n * PRICE[k]; this.stock[k] -= n; this.won += w; this.cnt.won = (this.cnt.won || 0) + w; return { n, won: w }; },
+  sell(k, n) { n = Math.min(Math.floor(n), Math.floor(this.stock[k] || 0)); if (!(n > 0) || !PRICE[k]) return { n: 0, won: 0 }; const w = Math.round(n * PRICE[k] * this.fx.price); this.stock[k] -= n; this.won += w; this.cnt.won = (this.cnt.won || 0) + w; return { n, won: w }; },
   // 지금 목표에 아직 내야 할 양. 꾹 눌러 팔 때는 여기서 한 번 멈춘다
   reserve(k) { return Math.max(0, (this.goal()?.need[k] || 0) - (this.given[k] || 0)); },
   // 다음 목표를 이루면 티어가 오르는 경우의 승급 비용. 도전 지도에서는 받지 않는다
-  goalPay() { const i = TIER.findIndex(t => t.at === this.level + 1); return i > 0 && !this.D().S && !this.D().free ? TIER_PAY[i] : 0; },
-  mechPay(n) { const i = n < 3 ? 0 : n < 6 ? 1 : n < 10 ? 2 : n < 15 ? 3 : 4; return Math.round(UP_PAY[i] * (1 + (n - [0, 3, 6, 10, 15][i]) * .3) / 10) * 10; },
+  goalPay() { const i = TIER.findIndex(t => t.at === this.level + 1); return i > 0 && !this.D().S && !this.D().free ? Math.round(TIER_PAY[i] * this.fx.toll) : 0; },
+  mechPay(n) { const i = n < 3 ? 0 : n < 6 ? 1 : n < 10 ? 2 : n < 15 ? 3 : 4; return Math.round(UP_PAY[i] * (1 + (n - [0, 3, 6, 10, 15][i]) * .3) * this.fx.muc / 10) * 10; },
 
   // ---- 컨베이어 등급 ----
   beltNext(type, up) { const i = LADDER.indexOf(type); if (i < 0) return null; for (let j = i + (up ? 1 : -1); j >= 0 && j < LADDER.length; j += up ? 1 : -1) if (this.builds.has(LADDER[j])) return LADDER[j]; return null; },
