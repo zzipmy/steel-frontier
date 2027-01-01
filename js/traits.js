@@ -71,7 +71,7 @@ export const NOFX = () => ({ gun: 1, volt: 1, chain: 0, mag: 0, pierce: 0, slow:
 export const Traits = {
   traitN() { let n = 0; for (const k in this.trait) if (!TRAITS[k]?.now) n += this.trait[k]; return n; },
   // 가진 카드로 효과표를 새로 만든다. 불러오기와 지역 이동 뒤에도 부른다
-  fitTraits() { const t = this.fx = NOFX(); for (const k in this.trait) { const T = TRAITS[k]; if (T?.f) for (let i = 0; i < Math.min(T.max, this.trait[k]); i++) T.f(t, this); } this.rev++; for (const e of this.ents.values()) if (kind(e.type) === 'arm') e.ph = e.k ? Math.min(e.ph, this.half(e)) : 0; }, // 로봇팔 걸음 수가 달라져도 들고 있던 물건을 잃지 않는다
+  fitTraits() { const t = this.fx = NOFX(); for (const k in this.trait) { const T = TRAITS[k]; if (T?.f) for (let i = 0; i < Math.min(T.max, this.trait[k]); i++) T.f(t, this); } this.rev++; for (const e of this.ents.values()) if (kind(e.type) === 'arm') { const h = this.half(e); e.ph = e.k ? Math.min(e.ph, h) : e.ph > h ? Math.min(e.ph, h * 2) : 0; } }, // 로봇팔 걸음 수가 달라져도 들고 있던 물건을 잃지 않는다
   half(e) { return Math.max(2, Math.round(BUILD[e.type].half * this.fx.arm)); }, // 로봇팔이 한 번 뻗는 틱 수
   rangeOf(t) { const r = BUILD[t].range || 0, x = this.fx; return t === 'turret' ? r * x.gun : t === 'hub' ? r * x.hubr : t === 'arc' || t === 'beam' ? r * x.volt : r; }, // 특성까지 더한 사정거리
   // 카드 기회를 하나 쌓는다. src: goal 목표, tier 티어 상승, nest 군락

@@ -78,7 +78,7 @@ export const RECIPES = {
 // k = 동작 종류, s = 크기, pw = 전력 소비, rot = 방향 있음, cat = 건설 메뉴 분류, term = 장르에서 부르는 말
 export const CATS = [['logi', '물류'], ['prod', '생산'], ['power', '전력'], ['fluid', '액체'], ['def', '방어·연구']];
 export const BUILD = {
-  belt:    { n: '컨베이어', k: 'belt', cat: 'logi', s: 1, rot: 1, hp: 60, cost: { iron: 1 }, speed: 15, term: '벨트', d: '물건을 화살표 쪽으로 옮깁니다. 손가락으로 길게 그리면 곧게 이어지고, 옆으로 두 칸을 가면 꺾입니다. 건물에 바로 이으면 재료가 들어갑니다.' },
+  belt:    { n: '컨베이어', k: 'belt', cat: 'logi', s: 1, rot: 1, hp: 60, cost: { iron: 1 }, speed: 15, term: '벨트', d: '물건을 화살표 쪽으로 옮깁니다. 손가락으로 길게 그리면 곧게 이어지고, 옆으로 두 칸을 가면 꺾입니다. 건물의 아무 면에나 바로 이으면 들어갑니다.' },
   belt2:   { n: '고속 컨베이어', k: 'belt', cat: 'logi', s: 1, rot: 1, hp: 80, cost: { bolt: 3, bearing: 1 }, speed: 30, term: '상위 벨트', d: '두 배 빠릅니다. 기존 컨베이어 위에 덧그리면 교체됩니다.' },
   belt3:   { n: '초고속 컨베이어', k: 'belt', cat: 'logi', s: 1, rot: 1, hp: 100, cost: { steel: 1, bearing: 1, resin: 1 }, speed: 45, term: '최상위 벨트', d: '기본보다 세 배 빠릅니다. 기존 컨베이어 위에 덧그리면 교체됩니다.' },
   under:   { n: '지하 통로', k: 'under', cat: 'logi', s: 1, rot: 1, hp: 80, cost: { iron: 5, brick: 2 }, span: 5, term: '지하 벨트', d: '같은 방향으로 두 개를 5칸 안에 놓으면 그 사이 땅 밑으로 지나갑니다.' },
@@ -86,7 +86,7 @@ export const BUILD = {
   mrg:     { n: '결합기', k: 'split', cat: 'logi', s: 1, hp: 80, rot: 1, cost: { iron: 4, copper: 2 }, term: '머저', d: '줄을 합치는 유일한 방법입니다. 파란 화살표 세 쪽(뒤와 좌우)으로 받아 주황 화살표 한 곳으로 모읍니다. 컨베이어 옆구리에 다른 줄을 대기만 하면 합쳐지지 않으니, 두 줄이 만나는 칸에 놓으세요. 깔려 있는 컨베이어 위에 바로 놓을 수 있습니다.' },
   split:   { n: '옛 분배기', k: 'split', s: 1, hp: 80, cost: { iron: 4, copper: 2 }, term: '스플리터', d: '1.2 버전까지 쓰던 사방 분배기입니다. 어느 쪽으로 들어와도 이어진 컨베이어로 번갈아 나눕니다. 위에 새 분배기나 결합기를 놓으면 바뀝니다.' },
   cross:   { n: '교차로', k: 'cross', cat: 'logi', s: 1, hp: 80, cost: { iron: 4, copper: 2 }, d: '두 컨베이어가 섞이지 않고 십자로 지나갑니다.' },
-  arm:     { n: '로봇팔', k: 'arm', cat: 'logi', s: 1, rot: 1, hp: 60, cost: { iron: 2, copper: 1 }, half: 9, reach1: 1, term: '인서터', d: '파란 화살표 칸에서 집어 주황 화살표 칸에 놓습니다. 건물이 만든 물건을 꺼낼 때 필요합니다. 전력은 쓰지 않습니다.' },
+  arm:     { n: '로봇팔', k: 'arm', cat: 'logi', s: 1, rot: 1, hp: 60, cost: { iron: 2, copper: 1 }, half: 9, reach1: 1, term: '인서터', d: '건물이 만든 물건을 꺼내는 유일한 방법입니다. 파란 화살표 칸에서 집어 주황 화살표 칸에 놓습니다. 전력은 쓰지 않습니다.' },
   arm_long:{ n: '장축 로봇팔', k: 'arm', cat: 'logi', s: 1, rot: 1, hp: 60, cost: { iron: 3, bolt: 3 }, half: 9, reach1: 2, term: '긴 인서터', d: '두 칸 떨어진 곳에서 집어 두 칸 앞에 놓습니다.' },
   arm_fast:{ n: '고속 로봇팔', k: 'arm', cat: 'logi', s: 1, rot: 1, hp: 60, cost: { bolt: 3, bearing: 2, wire: 3 }, half: 4, reach1: 1, term: '빠른 인서터', d: '두 배 넘게 빠른 로봇팔입니다.' },
   chest:   { n: '적재함', k: 'chest', cat: 'logi', s: 1, hp: 120, cost: { iron: 6 }, cap: 400, term: '상자', d: '물건을 400개까지 보관합니다. 로봇팔로 꺼냅니다. 누르면 보관 한도를 줄일 수 있습니다.' },
@@ -95,16 +95,16 @@ export const BUILD = {
   station: { n: '트럭 터미널', k: 'station', cat: 'logi', s: 3, rot: 1, hp: 400, pw: 5, cap: 1000, cost: { steel: 8, concrete: 8, motor: 1 }, term: '트럭 정거장', d: '도로 옆에 붙여 짓습니다. 싣는 터미널에는 컨베이어나 로봇팔로 물건을 넣고, 내리는 터미널에서는 로봇팔로 물건을 꺼냅니다. 싣고 내리는 데 시간이 걸리며 연구로 줄일 수 있습니다.' },
   dport:   { n: '드론 기지', k: 'drone', cat: 'logi', s: 2, rot: 1, hp: 260, pw: 18, cap: 400, range: 60, cost: { steel: 6, servo: 2, chip: 2 }, term: '물류 로봇 기지', d: '길이 없어도 하늘로 물건을 나릅니다. 싣는 기지에 물건을 넣으면 60칸 안의 내리는 기지로 드론 두 대가 스스로 오갑니다. 내리는 기지에서는 로봇팔로 물건을 꺼냅니다.' },
   pad:     { n: '화물 발사대', k: 'pad', cat: 'logi', s: 4, hp: 800, pw: 60, cap: 1000, cost: { steel: 40, concrete: 60, chip: 10, motor: 10 }, term: '행성 간 화물 로켓', d: '넣은 물건을 다른 지역의 본부 창고로 쏘아 보냅니다. 200개가 모이거나 30초가 지나면 발사합니다. 이 지역을 떠나 있어도 최근 평균만큼 계속 보냅니다.' },
-  miner:   { n: '굴착기', slots: 1, k: 'miner', cat: 'prod', s: 2, rot: 1, hp: 200, pw: 5, cost: { iron: 10, brick: 4 }, pol: 4, term: '채굴 드릴', d: '광맥 위에 놓으면 캐서 주황 화살표 칸으로 내보냅니다. 그 칸에 컨베이어를 놓으세요. 광맥이 고갈되면 30% 속도로 계속 캡니다.' },
+  miner:   { n: '굴착기', slots: 1, k: 'miner', cat: 'prod', s: 2, rot: 1, hp: 200, pw: 5, cost: { iron: 10, brick: 4 }, pol: 4, term: '채굴 드릴', d: '광맥 위에 놓으면 캐서 주황 화살표 칸으로 저절로 내보냅니다. 로봇팔 없이 그 칸에 컨베이어만 놓으면 됩니다. 광맥이 고갈되면 30% 속도로 계속 캡니다.' },
   miner2:  { n: '대형 굴착기', slots: 2, k: 'miner', cat: 'prod', s: 3, rot: 1, hp: 350, pw: 12, cost: { steel: 8, motor: 4, bearing: 4 }, pol: 8, term: '상위 채굴 드릴', d: '3x3칸을 한꺼번에 캐서 굴착기보다 1.8배 빠릅니다.' },
-  furnace: { n: '전기 용광로', slots: 1, k: 'craft', by: F, sp: 1, cat: 'prod', s: 2, hp: 220, pw: 6, cost: { iron: 4, brick: 10 }, pol: 3, term: '용광로', d: '광석을 녹여 금속, 벽돌, 유리로 바꿉니다. 정해진 입구와 출구가 없어 네 면 어디든 됩니다. 넣을 때는 컨베이어를 바로 붙이고, 꺼낼 때는 로봇팔을 쓰세요.' },
+  furnace: { n: '전기 용광로', slots: 1, k: 'craft', by: F, sp: 1, cat: 'prod', s: 2, hp: 220, pw: 6, cost: { iron: 4, brick: 10 }, pol: 3, term: '용광로', d: '광석을 녹여 금속, 벽돌, 유리로 바꿉니다. 컨베이어를 아무 면에나 붙이면 들어가고, 꺼낼 때는 로봇팔을 씁니다.' },
   furnace2:{ n: '초고압 용광로', slots: 2, k: 'craft', by: F, sp: 1.6, cat: 'prod', s: 2, hp: 300, pw: 11, cost: { steel: 8, brick: 12, board: 3 }, pol: 3.5, term: '상위 용광로', d: '1.6배 빠른 제련 설비입니다.' },
-  asm:     { n: '조립기', slots: 1, k: 'craft', by: A, sp: 1, cat: 'prod', s: 3, hp: 300, pw: 9, cost: { iron: 14, brick: 6, copper: 4 }, pol: 2, term: '조립 기계', d: '여러 재료를 합쳐 부품을 만듭니다. 네 면 어디로든 넣고, 로봇팔로 꺼냅니다.' },
+  asm:     { n: '조립기', slots: 1, k: 'craft', by: A, sp: 1, cat: 'prod', s: 3, hp: 300, pw: 9, cost: { iron: 14, brick: 6, copper: 4 }, pol: 2, term: '조립 기계', d: '여러 재료를 합쳐 부품을 만듭니다. 재료 줄은 아무 면에나 붙이고, 완성품은 로봇팔로 꺼냅니다.' },
   asm2:    { n: '정밀 조립기', slots: 2, k: 'craft', by: A, sp: 1.6, cat: 'prod', s: 3, hp: 400, pw: 16, cost: { steel: 6, motor: 3, board: 3 }, pol: 2.5, term: '상위 조립 기계', d: '1.6배 빠른 조립기입니다.' },
   furnace3:{ n: '플라즈마 용광로', slots: 3, k: 'craft', by: F, sp: 2.6, cat: 'prod', s: 2, hp: 420, pw: 22, cost: { alloy: 10, brick: 20, chip: 6 }, pol: 4, term: '최상위 용광로', d: '전기 용광로보다 2.6배 빠르고 강화 칸이 세 개입니다.' },
   asm3:    { n: '자율 조립기', slots: 3, k: 'craft', by: A, sp: 2.6, cat: 'prod', s: 3, hp: 520, pw: 30, cost: { alloy: 10, servo: 4, chip: 6 }, pol: 3, term: '최상위 조립 기계', d: '조립기보다 2.6배 빠르고 강화 칸이 세 개입니다.' },
   beacon:  { n: '강화 신호탑', slots: 2, k: 'beacon', cat: 'prod', s: 2, hp: 240, pw: 60, range: 6, cost: { steel: 10, chip: 8, servo: 4 }, term: '비컨', d: '끼운 가속 부품과 절전 부품의 효과를 6칸 안의 굴착기, 생산 설비, 기술 연구소, 펌프 모두에 절반씩 나눠 줍니다. 한 설비는 신호탑 네 개까지 받습니다. 증산 부품은 끼울 수 없습니다.' },
-  chem:    { n: '화학 설비', slots: 2, k: 'craft', by: C, sp: 1, cat: 'fluid', s: 3, hp: 320, pw: 14, cost: { steel: 6, motor: 2, glass: 4, board: 2 }, pol: 5, term: '정유·화학 공장', d: '원유를 정제하고 합성수지와 전지 셀을 만듭니다. 액체는 관을 옆에 붙이면 저절로 드나들고, 고체는 컨베이어와 로봇팔을 씁니다.' },
+  chem:    { n: '화학 설비', slots: 2, k: 'craft', by: C, sp: 1, cat: 'fluid', s: 3, hp: 320, pw: 14, cost: { steel: 6, motor: 2, glass: 4, board: 2 }, pol: 5, term: '정유·화학 공장', d: '원유를 정제하고 합성수지와 전지 셀을 만듭니다. 액체는 관을 아무 면에나 붙이면 저절로 드나들고, 고체는 컨베이어로 넣고 로봇팔로 꺼냅니다.' },
   well:    { n: '유정 펌프', slots: 1, k: 'pump', cat: 'fluid', s: 3, hp: 280, pw: 10, cost: { steel: 6, motor: 2, concrete: 4 }, pol: 6, rate: 90, fk: 'crude', term: '원유 시추기', d: '검은 유정 위에 놓으면 원유를 분당 최대 90 뽑습니다. 고갈되지 않습니다. 옆에 관을 붙이세요.' },
   pump:    { n: '양수기', k: 'pump', cat: 'fluid', s: 2, hp: 180, pw: 4, cost: { iron: 8, motor: 1 }, rate: 90, fk: 'water', term: '취수 펌프', d: '물가에 붙여 지으면 물을 분당 90 퍼 올립니다. 물이 없는 땅에서는 지하수를 분당 30 얻습니다. 원통이 빠르게 뛰면 물가, 천천히 움직이면 지하수입니다.' },
   pipe:    { n: '관', k: 'pipe', cat: 'fluid', s: 1, hp: 80, cost: { iron: 1 }, vol: 20, term: '파이프', d: '액체와 기체를 옮깁니다. 맞닿은 관은 모두 한 줄로 이어지고 한 줄에는 한 종류만 흐릅니다. 손가락으로 길게 그리세요.' },
@@ -326,7 +326,7 @@ export const DIFF = {
   hard:   { n: '어려움', ore: 1, calm: 7, gap: 3, rage: 1, size: 6, boss: 1.15, grow: .34, terrain: 1, nest: 70, grab: 20, d: '군락이 가깝고 공해에 민감해 자주 공격합니다. 지형이 복잡하고 자원은 보통입니다.' },
 };
 // 연습 지도: 난이도 목록과 따로 고른다. 모든 것이 열려 있고 공격이 없다
-DIFF.free = { n: '연습', free: 1, ore: 2.5, calm: 1e6, gap: 10, rage: 1e12, size: 3, grow: .2, terrain: .12, nest: 105, grab: 0, d: '모든 건물과 연구가 열려 있고 재료와 전기가 넉넉하며 공격이 없습니다. 트럭 행렬, 석유화학, 방어선이 이미 돌아가고 있어 기능을 바로 눌러 볼 수 있습니다.' };
+DIFF.free = { n: '연습', free: 1, ore: 2.5, calm: 1e6, gap: 10, rage: 1e12, size: 3, grow: .2, terrain: .12, nest: 105, grab: 0, d: '열 구역으로 된 큰 공장이 이미 돌아가고 있습니다. 모든 건물의 사용법과 본보기를 눌러 보고, 마음껏 고쳐 볼 수 있습니다. 기지를 노리는 공격은 오지 않습니다.' };
 // 전투 시뮬레이션의 땅. 난이도 목록에는 나오지 않는다
 Object.defineProperty(DIFF, 'arena', { value: { n: '전투 시뮬레이션', arena: 1, ore: 1, calm: 1e6, gap: 1e6, rage: 1e12, size: 3, grow: 0, terrain: .16, nest: 1e9, grab: 0, d: '' } });
 // 세부 조절: '보통+o2a1e0'처럼 난이도 이름 뒤에 붙는다. o 자원, a 공격, e 군락 확장

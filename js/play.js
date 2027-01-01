@@ -1,5 +1,5 @@
 // 1.6의 화면: 미니게임장과 수리 보상, 버프 표시, 습격 경보, 전투 기체의 창과 명령. main.js가 X로 넘기는 것만 쓴다
-import { BUILD, ITEMS, ENEMY, TPS, BTIER, OVER, BRK } from './data.js';
+import { big } from './zones.js'; import { BUILD, ITEMS, ENEMY, TPS, BTIER, OVER, BRK } from './data.js';
 import * as Mini from './mini.js';
 import { BUFF, CHARGE, DUO, lvUp, buffText } from './buff.js';
 import { SKILL } from './arena.js'; import { UTIL } from './util.js'; import { NOBLE } from './breed.js'; import { GX, gxOf } from './gunx.js';
@@ -100,7 +100,7 @@ ${C ? `<h3>${C.n}의 특기</h3>${passHtml(C)}${m.c === 'how' ? `<div class="seg
   const near = (x, y) => Math.max(0, Math.hypot(x - W / 2, y - H / 2) - 3);
   function group() { const S = {}, s = X.sim; for (const f of s.foes) { if (f.hp <= 0) continue; const d = near(f.x, f.y), a = Math.floor(Math.atan2(f.y - H / 2, f.x - W / 2) / .7854 + 8.5) % 8, g = S[a] ||= { d: 1e9, n: 0 }; g.n++; if (d < g.d) Object.assign(g, { d, f, t: g.t === 'queen' ? 'queen' : f.t }); if (f.t === 'queen') g.t = 'queen'; } packs = Object.values(S).sort((a, b) => a.d - b.d).slice(0, 4); for (const p of [s.pend, ...X.packs()]) if (p) packs.push({ d: near(p.x, p.y), f: p, t: 'scout', n: 0, wait: 1 }); }
   function drawRaid(dt) {
-    const s = X.sim, v = X.view, box = $('raid'), onn = s.foes.length > 0 && !s.lost; if (box.classList.contains('on') !== onn) box.classList.toggle('on', onn); if (!onn && !s.pend && !s.hz.cur && !X.packs().length) { if (marks.length) { packs = []; for (const m of marks) m.hidden = true; } return; }
+    const s = X.sim, v = X.view, box = $('raid'), calm = big(s), onn = s.foes.length > 0 && !s.lost && !calm; if (box.classList.contains('on') !== onn) box.classList.toggle('on', onn); if (calm || !onn && !s.pend && !s.hz.cur && !X.packs().length) { if (marks.length) { packs = []; for (const m of marks) m.hidden = true; } return; }
     if ((packT -= dt) <= 0) { packT = .25; group(); } const hide = X.sheetFull, T = Math.max($('top').getBoundingClientRect().bottom, s.hz.cur && !$('con').hidden ? $('con').getBoundingClientRect().bottom + 6 : 0) + 30, B = v.h - (s.ar ? 158 : 74), L = 34, R = v.w - 34, col = Math.max(0, ...['brk', 'trt', 'mbtn', 'arcb'].filter(i => !$(i).hidden).map(i => $(i).getBoundingClientRect().bottom));
     const at = []; for (let i = 0; i < Math.max(packs.length, marks.length); i++) { const p = packs[i]; let m = marks[i]; if (!p || hide) { if (m) m.hidden = true; continue; } if (!m) { m = marks[i] = document.createElement('div'); m.className = 'rm'; m.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2l8 11h-5v9H9v-9H4z"/></svg><img alt=""><small></small>'; box.append(m); }
       m.hidden = false; const fx = p.f.rx ?? p.f.x, fy = p.f.ry ?? p.f.y; if (!p.wait && p.f.hp > 0) p.d = near(p.f.x, p.f.y); let [x, y] = v.toScreen(fx, fy, 1), a; const inn = x > L && x < R && y > T && y < B; if (inn) { y -= 46; a = 180; } else { const cx = v.w / 2, cy = (T + B) / 2, dx = x - cx, dy = y - cy, k = Math.min(dx ? ((dx > 0 ? R : L) - cx) / dx : 1e9, dy ? ((dy > 0 ? B : T) - cy) / dy : 1e9); x = cx + dx * k; y = cy + dy * k; a = Math.atan2(dx, -dy) * 180 / Math.PI; }
