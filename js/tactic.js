@@ -49,7 +49,7 @@ export const Tactic = {
   // 전투 기체를 알아본 경우: 종류마다 덤비는 거리가 다르다
   tMech(f, E, M) { const m = this.mechNear(f.x, f.y); if (!m) return false; const d = Math.hypot(m.x - f.x, m.y - f.y), r = (E.range || 0) + 1.8; if (d > (f.ru ? 1.8 : Math.max(M.mech, f.hu > this.tick ? 9 : 0)) || d > r && f.tg && this.ents.get(f.tg)) return false; f.a = Math.atan2(m.x - f.x, m.y - f.y); if (d <= r) { if (f.cd <= 0) this.biteMech(f, E, m); return true; } const v = E.v * (f.ral > this.tick ? 1.2 : 1), b = this.at(f.x + Math.sin(f.a) * .8 | 0, f.y + Math.cos(f.a) * .8 | 0); if (b && !lowOf(b.type)) { if (b.type === 'wall' && !M.hard) return false; this.tHit(f, b, E); return true; } this.walk(f, m.x, m.y, v); return true; },
   stepFoe(f) {
-    const E = ENEMY[f.t], T = this.tick, M = MIND[f.t] || MIND.scout; if (f.cd > 0) f.cd--; if (f.hp <= 0) return; if (f.rt) return this.runAway(f, E.v); if (f.fz > T) return; if (E.heal || f.el === 2) this.aura(f, E);
+    const E = ENEMY[f.t], T = this.tick, M = MIND[f.t] || MIND.scout; this.cool(f); if (f.hp <= 0) return; if (f.rt) return this.runAway(f, E.v); if (f.fz > T) return; if (E.heal || f.el === 2) this.aura(f, E);
     if (this.mech || this.aid) if (this.tMech(f, E, M)) return;
     if (this.lob(f, E)) return this.tHit(f, this.hub, E);
     const v = E.v * (f.hz ? this.hordeRush(f) : 1) * (f.ral > T ? 1.2 : 1) * this.rushV(f);

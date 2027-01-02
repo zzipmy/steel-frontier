@@ -1,6 +1,6 @@
 // 시뮬레이션. 화면 코드와 완전히 분리되어 있고 초당 20번 고정 간격으로 돈다.
 import { HAND, WARTIER, WARWAIT, REST, ITEMS, RECIPES, BUILD, FUEL, START, MILESTONES, TECHS, CART, diffOf, ENEMY, UNLOCK, FINDR, DRY, POL, OVER, DAY, ORE_CRUDE, ORE_VENT, NEST, SCEN, MKUP, RICHX, TPS } from './data.js';
-import { Mids } from './mids.js'; import { Tactic } from './tactic.js'; import { Assault, ALL } from './assault.js'; import { Bundle, pk, pn, pb } from './bundle.js'; import { Support, freshSup, MERCY } from './support.js'; import { More, nestHp, condable } from './more.js'; import { EXPO, paint, expoTick } from './zones.js'; import { Care, canOver, fixCost, scrap, pastCpu } from './care.js'; import { Traits, NOFX, owedTraits } from './traits.js'; import { Field } from './field.js'; import { Buffs } from './buff.js'; import { Mech } from './mech.js'; import { GunX } from './gunx.js'; import { Util } from './util.js'; import { Breed } from './breed.js'; import { War, techSec } from './war.js'; import { Trade } from './trade.js'; import { Horde } from './horde.js'; import { Capital, seatCapital } from './capital.js'; import { Late } from './late.js'; import { Tiers, MAPV, layOres, flowOf, oreItem, isRich, to11 } from './tiers.js'; export { nestHp, condable, canOver, fixCost, scrap };
+import { Mids } from './mids.js'; import { Tactic } from './tactic.js'; import { Assault, ALL } from './assault.js'; import { Bundle, pk, pn, pb } from './bundle.js'; import { Support, freshSup, MERCY, CHILL } from './support.js'; import { More, nestHp, condable } from './more.js'; import { EXPO, paint, expoTick } from './zones.js'; import { Care, canOver, fixCost, scrap, pastCpu } from './care.js'; import { Traits, NOFX, owedTraits } from './traits.js'; import { Field } from './field.js'; import { Buffs } from './buff.js'; import { Mech } from './mech.js'; import { GunX } from './gunx.js'; import { Util } from './util.js'; import { Breed } from './breed.js'; import { War, techSec } from './war.js'; import { Trade } from './trade.js'; import { Horde } from './horde.js'; import { Capital, seatCapital } from './capital.js'; import { Late } from './late.js'; import { Tiers, MAPV, layOres, flowOf, oreItem, isRich, to11 } from './tiers.js'; export { nestHp, condable, canOver, fixCost, scrap };
 
 export const SAVE_VERSION = 13;
 export const W = 512, H = 512;
@@ -609,7 +609,7 @@ export class Sim {
     } return false;
   }
   walk(f, tx, ty, v) {
-    const d = Math.hypot(tx - f.x, ty - f.y) || 1, V = v * (this.fx.slow && this.tick - (f.ht ?? -99) < 20 ? 1 - this.fx.slow : 1), vx = (tx - f.x) / d * V, vy = (ty - f.y) / d * V, ok = (x, y) => !this.land[(y | 0) * W + (x | 0)]; f.a = Math.atan2(vx, vy);
+    const d = Math.hypot(tx - f.x, ty - f.y) || 1, V = v * (this.fx.slow && this.tick - (f.ht ?? -99) < 20 ? 1 - this.fx.slow : 1) * (f.cl > this.tick ? 1 - CHILL : 1), vx = (tx - f.x) / d * V, vy = (ty - f.y) / d * V, ok = (x, y) => !this.land[(y | 0) * W + (x | 0)]; f.a = Math.atan2(vx, vy);
     if (f.sk > 40 || ok(f.x + vx, f.y + vy) || !ok(f.x, f.y)) { f.x += vx; f.y += vy; if (f.sk > 0 && ok(f.x, f.y)) f.sk--; } else { f.sk += 2; if (ok(f.x + Math.sign(vx) * v, f.y)) f.x += Math.sign(vx) * v; else if (ok(f.x, f.y + Math.sign(vy) * v)) f.y += Math.sign(vy) * v; }
     f.x = Math.max(1, Math.min(W - 2, f.x)); f.y = Math.max(1, Math.min(H - 2, f.y));
   }

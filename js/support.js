@@ -2,13 +2,15 @@
 import { growOf } from './trade.js'; import { BUILD, TPS } from './data.js'; import { W, H } from './sim.js';
 // 전투 시뮬레이션과 함께 쓰는 지원 기능. cd = 시뮬레이션의 대기시간(초), cd2 = 본래 공장의 대기시간, r = 범위, c = 본래 공장에서 한 번 쓸 때 드는 물건, up = 강화 두 단계마다 바뀌는 재료
 export const SKILL = {
-  strike: { n: '궤도 포격', d: '고른 곳에 포탄 열네 발이 쏟아집니다', cd: 45, cd2: 60, r: 5, c: { ammo: 30, bolt: 40, brick: 30 }, u: '피해 12% 증가', up: [{ bolt: 150, brick: 150 }, { concrete: 150, steel: 80 }, { concrete: 250, motor: 40, ammo2: 60 }, { concrete: 300, chip: 40, shell: 15 }, { alloy: 60, cell: 60, shell: 30 }] },
-  frost:  { n: '급속 냉각', d: '둘레 7칸의 적을 4초 동안 얼립니다', cd: 40, cd2: 50, r: 7, c: { glass: 20, copper: 40, brick: 20 }, u: '얼리는 시간 12%, 범위 3% 증가', up: [{ glass: 120, copper: 150 }, { glass: 180, steel: 80 }, { concrete: 150, motor: 40, board: 60 }, { concrete: 250, resin: 80, chip: 30 }, { alloy: 60, cell: 80, chip: 60 }] },
-  dome:   { n: '긴급 보호막', d: '둘레 9칸의 건물이 7초 동안 다치지 않고 내구도 25%를 되찾습니다', cd: 70, cd2: 90, r: 9, c: { brick: 50, glass: 12, wire: 40 }, u: '지속과 회복 12%, 범위 3% 증가', up: [{ brick: 200, wire: 150 }, { concrete: 200, bearing: 80 }, { concrete: 300, board: 80, steel: 150 }, { concrete: 400, cell: 50, servo: 50 }, { alloy: 80, chip: 80, cell: 80 }] },
+  strike: { n: '궤도 포격', d: '고른 곳의 둘레 7.5칸에 포탄 열네 발이 쏟아집니다', cd: 45, cd2: 60, r: 7.5, c: { ammo: 30, bolt: 40, brick: 30 }, u: '피해 12% 증가', up: [{ bolt: 150, brick: 150 }, { concrete: 150, steel: 80 }, { concrete: 250, motor: 40, ammo2: 60 }, { concrete: 300, chip: 40, shell: 15 }, { alloy: 60, cell: 60, shell: 30 }] },
+  frost:  { n: '급속 냉각', d: '둘레 7칸의 적을 9초 동안 얼리고, 그동안 새로 들어온 적은 이동과 공격이 80% 느려집니다', cd: 40, cd2: 50, r: 7, c: { glass: 20, copper: 40, brick: 20 }, u: '얼리는 시간 0.5초, 범위 3% 증가', up: [{ glass: 120, copper: 150 }, { glass: 180, steel: 80 }, { concrete: 150, motor: 40, board: 60 }, { concrete: 250, resin: 80, chip: 30 }, { alloy: 60, cell: 80, chip: 60 }] },
+  dome:   { n: '긴급 보호막', d: '둘레 9칸의 건물이 17초 동안 다치지 않고 내구도 25%를 되찾습니다', cd: 70, cd2: 90, r: 9, c: { brick: 50, glass: 12, wire: 40 }, u: '지속 시간 0.8초, 회복 3%, 범위 3% 증가', up: [{ brick: 200, wire: 150 }, { concrete: 200, bearing: 80 }, { concrete: 300, board: 80, steel: 150 }, { concrete: 400, cell: 50, servo: 50 }, { alloy: 80, chip: 80, cell: 80 }] },
 };
 // 궤도 포격: n발이 lead틱 뒤부터 gap틱마다 떨어진다. mul = 한 발의 피해 비율(예전 여섯 발과 모두 합친 세기가 비슷하다), fly = 떨어지는 모습이 보이는 시간
-export const BOMB = { n: 14, lead: 24, gap: 5, mul: .65, r: 3, fly: 15, end: 100 };
-export const bombAt = (f, i) => { const a = i * 2.4 + f.a, d = i ? .6 + 3.5 * (i / (BOMB.n - 1)) ** .7 : 0; return [f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, f.a + BOMB.lead + i * BOMB.gap]; };
+export const BOMB = { n: 14, lead: 24, gap: 5, mul: .65, r: 4.5, fly: 15, end: 100 };
+export const bombAt = (f, i) => { const a = i * 2.4 + f.a, d = i ? .9 + 5.25 * (i / (BOMB.n - 1)) ** .7 : 0; return [f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, f.a + BOMB.lead + i * BOMB.gap]; };
+// 냉각과 보호막의 지속 시간(틱). P = 강화 배수. 1.26에서 냉각은 5초, 보호막은 10초 늘었고, 강화로 느는 양은 그대로다. 모체종은 얼음을 일찍 깬다
+export const coldT = P => Math.round(180 + 80 * (P - 1)), coldQ = P => Math.round(68 + 30 * (P - 1)), domeT = P => Math.round(340 + 140 * (P - 1)), CHILL = .8;
 export const SUPMAX = 10, SUPTIER = 2;
 // 긴급전투지원: n = 기체 수, part = 내 전투 기체에 견준 성능, sec = 싸우는 시간, cd = 다시 부르기까지, far = 본부에서 나가는 한도
 export const AID = { k: 3, part: .8, sec: 300, cd: 600, far: 46, fall: 50, calm: 8 };
@@ -33,12 +35,17 @@ export const Support = {
   skErr(k) { const S = SKILL[k]; if (!S) return '없는 기능입니다'; if (!this.supOn()) return '티어 2부터 쓸 수 있습니다'; const w = this.skLeft(k); if (w) return `${S.n}: ${Math.ceil(w / TPS)}초 뒤에 다시 쓸 수 있습니다`; for (const q in S.c) if (!(this.stock[q] >= S.c[q])) return 'need:' + q; return null; },
   cast(k, x, y) {
     if (this.lost || this.skErr(k)) return false; const S = SKILL[k], T = this.tick, P = this.supPow(k), r = this.supR(k); for (const q in S.c) { this.stock[q] -= S.c[q]; this.use(q, S.c[q]); } this.sup.cd[k] = this.total() + this.skCd(k); const f = { k, x, y, r, a: T, b: T };
-    if (k === 'strike') { f.b = T + BOMB.end; f.n = 0; } else if (k === 'frost') { for (const o of this.prey()) if (o.hp > 0 && !o.df && Math.hypot(o.x - x, o.y - y) < r) o.fz = Math.max(o.fz || 0, T + Math.round((o.t === 'queen' ? 30 : 80) * P)); }
-    else { f.b = T + Math.round(140 * P); for (const e of this.ents.values()) { const s = BUILD[e.type].s / 2; if (!e.was && Math.hypot(e.x + s - x, e.y + s - y) < r) { const m = BUILD[e.type].hp; e.hp = Math.min(m, e.hp + m * .25 * P); } } }
+    if (k === 'strike') { f.b = T + BOMB.end; f.n = 0; } else if (k === 'frost') this.chillCast(f, P);
+    else { f.b = T + domeT(P); for (const e of this.ents.values()) { const s = BUILD[e.type].s / 2; if (!e.was && Math.hypot(e.x + s - x, e.y + s - y) < r) { const m = BUILD[e.type].hp; e.hp = Math.min(m, e.hp + m * .25 * P); } } }
     if (f.b > T) this.sup.fx.push(f); this.add1('sup'); this.events.push({ t: 'scast', k, x, y, r }); return true; },
+  // 냉각: 안에 있던 적은 얼고, 냉기가 남아 있는 동안 새로 들어온 적은 이동과 공격이 80% 느려진다 (cl = 느려진 상태가 끝나는 틱)
+  chillCast(f, P) { const T = this.tick; f.b = T + coldT(P); for (const o of this.prey()) if (o.hp > 0 && !o.df && Math.hypot(o.x - f.x, o.y - f.y) < f.r) o.fz = Math.max(o.fz || 0, T + (o.t === 'queen' ? coldQ(P) : coldT(P))); },
+  chillStep(L) { const T = this.tick; for (const f of L) if (f.k === 'frost' && f.b > T) for (const o of this.prey()) if (o.hp > 0 && !o.df && Math.hypot(o.x - f.x, o.y - f.y) < f.r) o.cl = T + 3; },
+  // 느려진 적은 다음 공격까지의 시간도 다섯 틱에 한 번만 줄어든다
+  cool(f) { if (f.cd > 0 && !(f.cl > this.tick && this.tick % 5)) f.cd--; },
   supShield(e) { const s = BUILD[e.type].s / 2; return this.sup.fx.some(f => f.k === 'dome' && f.b > this.tick && Math.hypot(e.x + s - f.x, e.y + s - f.y) < f.r); },
   strikeDmg() { return 120 * BOMB.mul * (1 + .45 * (this.tier() - 1)) * this.supPow('strike') * this.bonus.dmg * this.fx.ab; },
-  stepSupFx() { const T = this.tick, L = this.sup.fx; for (const f of L) if (f.k === 'strike' && f.n < BOMB.n && T >= bombAt(f, f.n)[2]) { const [x, y] = bombAt(f, f.n++), D = this.strikeDmg(); this.events.push({ t: 'bomb', x, y }); for (const o of this.prey()) if (o.hp > 0 && Math.hypot(o.x - x, o.y - y) < BOMB.r) this.hit(o, D); for (const n of [...this.nests]) if (Math.hypot(n.x + .5 - x, n.y + .5 - y) < BOMB.r) { this.provokeNest(n); this.hurtNest(n, D * .35, 1); } } if (!this.sup.fx.some(f => f.b <= T)) return; const E = this.sup.fx.filter(f => f.b <= T); this.sup.fx = this.sup.fx.filter(f => f.b > T); for (const f of E) if (f.k === 'rage') this.angrySend(f); },
+  stepSupFx() { const T = this.tick, L = this.sup.fx; if (T % 2 === 0) this.chillStep(L); for (const f of L) if (f.k === 'strike' && f.n < BOMB.n && T >= bombAt(f, f.n)[2]) { const [x, y] = bombAt(f, f.n++), D = this.strikeDmg(); this.events.push({ t: 'bomb', x, y }); for (const o of this.prey()) if (o.hp > 0 && Math.hypot(o.x - x, o.y - y) < BOMB.r) this.hit(o, D); for (const n of [...this.nests]) if (Math.hypot(n.x + .5 - x, n.y + .5 - y) < BOMB.r) { this.provokeNest(n); this.hurtNest(n, D * .35, 1); } } if (!this.sup.fx.some(f => f.b <= T)) return; const E = this.sup.fx.filter(f => f.b <= T); this.sup.fx = this.sup.fx.filter(f => f.b > T); for (const f of E) if (f.k === 'rage') this.angrySend(f); },
   // 지원 포격을 처음 맞은 군락은 본부를 향해 무리를 보낸다
   provokeNest(n) {
     if (n.sk || this.ar || !this.manMul()) return false; n.sk = 1; const T = this.tick; this.sup.fx.push({ k: 'rage', x: n.x, y: n.y, r: 0, a: T, b: T + 50, n: this.angryN(n) }); return true; },

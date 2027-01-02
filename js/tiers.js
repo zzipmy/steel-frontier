@@ -70,7 +70,7 @@ export const Tiers = {
   nearB(x, y, r) { let b = null, bd = r * r + .1; const X = Math.floor(x), Y = Math.floor(y), n = Math.ceil(r); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const d = i * i + j * j; if (d >= bd) continue; const e = this.at(X + i, Y + j); if (e) { bd = d; b = e; } } return b; },
   provoke(f, e) { for (const o of this.wild) if (o.pk === f.pk) { o.mad = this.tick + WILD.mad * TPS; if (e) o.g = e.id; } },
   roam(f) {
-    const E = ENEMY[f.t], T = this.tick; if (f.cd > 0) f.cd--; if (f.hp <= 0 || f.fz > T) return;
+    const E = ENEMY[f.t], T = this.tick; this.cool(f); if (f.hp <= 0 || f.fz > T) return;
     if (f.mad > T) { // 성난 동안에는 가까운 건물에 달려든다
       if (this.mech && this.onMech(f, E)) return;
       const q = f.tg; if (this.bite(f, E)) { if (q && !this.ents.has(q) || f.tg && !this.ents.has(f.tg)) { f.tg = 0; if ((f.kn = (f.kn || 0) + 1) >= WILD.fill) { f.kn = 0; f.mad = 0; for (const o of this.wild) if (o.pk === f.pk) { o.cal = T + 120 * TPS; o.mad = 0; o.R = Math.max(8, o.R * .6); } f.tx = f.hx; f.ty = f.hy; f.til = T + 600; } } return; } let g = this.ents.get(f.g); if (!g) { g = this.nearB(f.x, f.y, 9); if (g) f.g = g.id; else { f.mad = 0; f.g = 0; return; } } const s = BUILD[g.type].s / 2; this.walk(f, g.x + s, g.y + s, E.v); return; }

@@ -1,5 +1,5 @@
 // 1.23의 화면: 본부의 전투 지원 창, 지도 위의 지원 단추, 긴급전투지원을 세 번 눌러 부르기
-import { ITEMS, TPS } from './data.js'; import { SKILL, SUPMAX, AID, FEED, BOMB } from './support.js';
+import { ITEMS, TPS } from './data.js'; import { SKILL, SUPMAX, AID, FEED, BOMB, coldT, domeT } from './support.js';
 const $ = i => document.getElementById(i), SHORT = { strike: '포격', frost: '냉각', dome: '보호막' };
 export const IG = { strike: '<path d="M5 3l7 7M9 2l2 4M3 8l4 2M12 11l3 3"/><circle cx="16" cy="16" r="5"/>', frost: '<path d="M12 2v20M3.500 7l17 10M20.500 7l-17 10M9 3.500L12 6l3-2.500M9 20.500L12 18l3 2.500"/>', dome: '<path d="M3 18a9 9 0 0118 0zM12 9v9M3 21h18M7 11l5 7 5-7"/>' };
 export function setupSupport(X) {
@@ -8,7 +8,7 @@ export function setupSupport(X) {
   // 긴급전투지원 단추의 두 줄: [큰 글자, 작은 글자, 누를 수 있는가]
   const aidTxt = () => { const s = S(), A = s.sup.aid, e = s.aidErr(), w = s.aidLeft(), n = taps(); return A ? A.go ? ['복귀 중', `지원 기체 ${s.aids.length}대`, 0] : [`지원 기체 ${s.aids.length}대`, mm(Math.max(0, A.end - s.tick)), 0] : w ? ['긴급전투지원', `${mm(w)} 뒤`, 0] : e ? ['긴급전투지원', s.mech && !s.mech.mk ? '공격 때 사용' : '기체 필요', 0] : n ? ['긴급전투지원', `${3 - n}번 더 누르기`, 1] : ['긴급전투지원', '세 번 누르기', 1]; };
   const aidBtn = (c = '') => { const [a, b, ok] = aidTxt(); return `<button class="axgo aidb ${c} ${ok ? '' : 'na'}" data-sp="aid"><span>${a}</span><small>${b}</small></button>`; };
-  const info = k => { const s = S(), P = s.supPow(k); return k === 'strike' ? `한 발에 피해 ${Math.round(s.strikeDmg())}, ${BOMB.n}발` : k === 'frost' ? `둘레 ${s.supR(k).toFixed(1)}칸, ${(4 * P).toFixed(1)}초` : `둘레 ${s.supR(k).toFixed(1)}칸, ${(7 * P).toFixed(1)}초, 회복 ${Math.round(25 * P)}%`; };
+  const info = k => { const s = S(), P = s.supPow(k); return k === 'strike' ? `둘레 ${s.supR(k).toFixed(1)}칸에 ${BOMB.n}발, 한 발에 피해 ${Math.round(s.strikeDmg())}` : k === 'frost' ? `둘레 ${s.supR(k).toFixed(1)}칸, ${(coldT(P) / TPS).toFixed(1)}초` : `둘레 ${s.supR(k).toFixed(1)}칸, ${(domeT(P) / TPS).toFixed(1)}초, 회복 ${Math.round(25 * P)}%`; };
   const sheets = {
     sup() {
       const s = S(); if (!s.supOn()) return X.hd('전투 지원', 'b_hub') + '<p>적의 공격이 시작되는 티어 2부터 쓸 수 있습니다.</p>';
@@ -25,7 +25,7 @@ export function setupSupport(X) {
   const tap = (k, x, y) => { const s = S(); if (s.ar || !SKILL[k]) return false; if (!s.cast(k, x, y)) { const e = s.skErr(k); X.sfx('no'); if (e) X.toast(e.startsWith('need:') ? '재료가 모자랍니다' : e); } return true; };
   function event(e) {
     const V = X.view, s = S(), C = 256.5; if (s.ar) return false; switch (e.t) {
-      case 'scast': V.wave(e.x, e.y, e.r, e.k === 'strike' ? .9 : .6); if (e.k === 'frost') { V.coldFx(e.x, e.y, e.r, 4 * s.supPow('frost')); X.sfx('find'); } else X.sfx(e.k === 'dome' ? 'level' : 'warn'); navigator.vibrate?.(20); return true;
+      case 'scast': V.wave(e.x, e.y, e.r, e.k === 'strike' ? .9 : .6); if (e.k === 'frost') { V.coldFx(e.x, e.y, e.r); X.sfx('find'); } else X.sfx(e.k === 'dome' ? 'level' : 'warn'); navigator.vibrate?.(20); return true;
       case 'angry': V.burstFx(e.x + .5, e.y + .5, 1.6); X.sfx('warn'); navigator.vibrate?.([50, 60, 50]); X.toast(`포격을 맞은 ${X.side(e.x, e.y)} 기지가 본부로 무리 ${e.n}마리를 보냅니다`); return true;
       case 'aid': X.past.say('지원 기체 투하', 4); X.sfx('warn'); navigator.vibrate?.([40, 40, 40]); V.fly = [e.x, e.y]; return true;
       case 'aidLand': V.blast(e.x, e.y, 2.4); V.wave(e.x, e.y, 4, .6); V.rock?.(.25); X.sfx('boom'); navigator.vibrate?.(40); return true;

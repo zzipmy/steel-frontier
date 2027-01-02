@@ -3,7 +3,7 @@
 import { Sim, W, H, kind } from './sim.js';
 import { BUILD, RECIPES, ENEMY, TPS } from './data.js';
 import { CLS, MECH, mechSum, mechRank } from './mech.js';
-import { TRAITS } from './traits.js'; import { ARDECK } from './deck.js'; import { UTIL } from './util.js'; import { GX } from './gunx.js'; import { SKILL, BOMB, bombAt } from './support.js';
+import { TRAITS } from './traits.js'; import { ARDECK } from './deck.js'; import { UTIL } from './util.js'; import { GX } from './gunx.js'; import { SKILL, BOMB, bombAt, domeT } from './support.js';
 const C = W / 2, M = C + .5, PREP = 5 * 60 * TPS, LATE = 45 * TPS;
 
 // 시뮬레이션에서 지을 수 있는 것과, 이미 지어져 있는 기지
@@ -14,7 +14,7 @@ const BASE = [['asm3', -7, -1, 0, 'ammo'], ['asm3', 4, -1, 0, 'ammo'], ['asm3', 
   ['arm_fast', -4, -4, 1], ['belt3', -3, -4, 1], ['belt3', -2, -4, 1], ['belt3', -1, -4, 2], ['belt3', -1, -3, 2], ['belt3', -1, -2, 2],
   ['arm_fast', 3, -4, 3], ['belt3', 2, -4, 3], ['belt3', 1, -4, 2], ['belt3', 1, -3, 2], ['belt3', 1, -2, 2],
   ['thor', -13, -10], ['cc', 9, -10], ['fusion', -13, 7], ['orb', 9, 7], ['batt', -9, 4], ['batt', -9, 6], ['batt', 8, 4], ['batt', 8, -5],
-  ['turret', -5, -10], ['turret', 4, -10], ['turret', -5, 9], ['turret', 4, 9]];
+  ['turret', -5, -10], ['turret', 4, -10], ['turret', -5, 9], ['turret', 4, 9], ['lab', -1, 6]];
 // 군락의 자리: [수, 거리]. 멀수록 세고 전리품이 좋다
 const RING = [[4, 56, 60], [5, 80, 92], [5, 110, 126], [4, 148, 166], [3, 186, 204], [1, 222, 224]];
 // 군락에서 얻는 것. 등급은 war.js의 RANK와 같다
@@ -56,12 +56,12 @@ export const NEWF = { 2: 'ram', 3: 'dart', 4: 'burst', 5: 'spit', 6: 'shell', 7:
 const MIX = w => { const m = { scout: 3, ram: w > 1 ? 3 : 0, dart: w > 2 ? 2 : 0, burst: w > 3 ? 2 : 0, spit: w > 4 ? 2 : 0, shell: w > 5 ? 2 : 0, mend: w > 6 ? .7 : 0, split: w > 7 ? 1 : 0, siege: w > 9 ? 2 : w > 8 ? 1 : 0 }; for (const k in m) if (!m[k]) delete m[k]; return m; };
 const NOB = w => w < 3 ? 0 : Math.round(w * .8); // 정예의 수
 export const BOSS = w => w === 5 ? 1 : w === 8 ? 1 : w === 10 ? 3 : w > 10 && w % 5 === 0 ? 2 + (w - 10) / 5 : 0;
-export const PICKW = [1, 3, 5, 7, 10], PAYW = { 1: { cpu: 1 }, 3: { cpu: 1 }, 5: { cpu: 1 }, 7: { cpu: 1 }, 10: { cpu: 3 }, 20: { cpu: 5, card: 2 } };
+export const PICKW = [1, 3, 5, 7, 10], PAYW = { 1: { cpu: 1 }, 3: { cpu: 1 }, 5: { cpu: 1, card: 1 }, 7: { cpu: 1 }, 10: { cpu: 3, card: 1 }, 15: { card: 1 }, 20: { cpu: 5, card: 2 } };
 export const LAST = 10, SECRET = 20, SMALL = [5, 10];
 // 위협 단계 lv(0부터)와 웨이브 w의 무리. mod는 변이
 export function waveOf(w, lv = 0, mod = null, fm = null) {
-  const m = MODS[mod] || {}, e = Math.max(0, w - LAST), big = w % 10 === 0, F = FORM[fm] || FORM.multi; let n = w <= 10 ? NUM[w - 1] : Math.min(210, 130 + 10 * e); if (big && w > 10) n = 250; n *= (m.c || 1) * (1 + .12 * lv) * F.mul; const f = Math.max(1, n / 640), N = Math.round(n / f), q = Math.min(9, 2 + (w * .6 | 0)) + (big ? 1 : 0); // 640마리를 넘는 만큼은 내구도로 바꾼다
-  return { w, mod, fm: FORM[fm] ? fm : 'multi', n: N, fod: Math.round(N * F.fod), nob: Math.round((m.el ? NOB(w) + 1 : NOB(w)) * (m.el || 1)), hp: f * HPW[Math.min(w, 10) - 1] * 1.17 ** e * (m.hp || 1) * (1 + .3 * lv), dm: DMW[Math.min(w, 10) - 1] * 1.09 ** e * (m.dm || 1) * (1 + .18 * lv), v: m.v || 1, dir: F.dirs(w), q: Math.max(2, Math.round(q * F.few)), gap: big ? 18 : 16, mix: m.mix && w > 1 ? m.mix : MIX(w), queen: BOSS(w), big };
+  const m = MODS[mod] || {}, e = Math.max(0, w - LAST), big = w % 10 === 0, F = FORM[fm] || FORM.multi; let n = w <= 10 ? NUM[w - 1] : Math.min(210, 130 + 10 * e); if (big && w > 10) n = 250; n *= (m.c || 1) * (1 + .09 * lv) * F.mul; const f = Math.max(1, n / 640), N = Math.round(n / f), q = Math.min(9, 2 + (w * .6 | 0)) + (big ? 1 : 0); // 640마리를 넘는 만큼은 내구도로 바꾼다
+  return { w, mod, fm: FORM[fm] ? fm : 'multi', n: N, fod: Math.round(N * F.fod), nob: Math.round((m.el ? NOB(w) + 1 : NOB(w)) * (m.el || 1)), hp: f * HPW[Math.min(w, 10) - 1] * 1.17 ** e * (m.hp || 1) * (1 + .22 * lv), dm: DMW[Math.min(w, 10) - 1] * 1.09 ** e * (m.dm || 1) * (1 + .13 * lv), v: m.v || 1, dir: F.dirs(w), q: Math.max(2, Math.round(q * F.few)), gap: big ? 18 : 16, mix: m.mix && w > 1 ? m.mix : MIX(w), queen: BOSS(w), big };
 }
 
 // ---- 방어 강화: 돈으로만 산다 ----
@@ -72,7 +72,11 @@ export const AUP = {
   fix:   { n: '현장 정비반', d: '전투 중에도 모든 건물이 초당 내구도 0.4% 회복', c: 500, max: 6 },
   hub:   { n: '본부 요새화', d: '본부 방어포의 피해 +50%, 본부가 받는 피해 10% 감소', c: 400, max: 8 },
   loot:  { n: '전리품 회수', d: '적과 군락에서 얻는 돈과 재료 +12%', c: 450, max: 8 },
-  tac:   { n: '전술 통신', d: '전술 지원의 대기시간 10% 감소, 효과 10% 증가', c: 450, max: 5 },
+  // 지원 강화. s = 기술 연구소의 지원 쪽에 놓는다. 효과는 본래 공장의 지원 강화와 같다
+  strike: { n: '궤도 포격', d: SKILL.strike.u, c: 300, max: 10, s: 1 },
+  frost: { n: '급속 냉각', d: SKILL.frost.u, c: 300, max: 10, s: 1 },
+  dome:  { n: '긴급 보호막', d: SKILL.dome.u, c: 300, max: 10, s: 1 },
+  tac:   { n: '전술 통신', d: '세 지원 기능의 대기시간 10% 감소', c: 450, max: 5, s: 1 },
 };
 export const aupCost = (k, n) => Math.round(AUP[k].c * 1.38 ** n / 10) * 10, aupSec = n => 8 + 4 * n;
 // ---- 전술 지원: 누르고 지도에서 자리를 고른다 ----
@@ -179,11 +183,13 @@ export class Arena extends Sim {
   recamp() { if (this.nests.length >= this.nest0 || this.ar.w % 2) return; const a = this.rand() * 6.283; for (let i = 0; i < 20; i++) { const r = 1 + (this.rand() * 4 | 0), d = RING[r][1] + this.rand() * 10, b = a + i * .31, x = Math.round(C + Math.cos(b) * d), y = Math.round(C + Math.sin(b) * d); if (this.nests.some(n => Math.hypot(n.x - x, n.y - y) < 24)) continue; this.fortify(this.camp(x, y, r)); this.rev++; this.makeFlow(); this.events.push({ t: 'agrow', x, y }); return; } }
 
   // ---- 전술 지원 ----
-  tac() { return 1 + .1 * this.aup('tac'); }
+  supPow(k) { return 1 + .12 * this.aup(k); }
+  supR(k) { return SKILL[k].r * (k === 'strike' ? 1 : 1 + .03 * this.aup(k)); }
+  strikeDmg() { return 170 * BOMB.mul * (1 + .16 * this.ar.w) * this.fx.ab * this.supPow('strike'); }
   skCd(k) { return Math.round(SKILL[k].cd * TPS * .9 ** this.aup('tac') * this.fx.ac); }
   skLeft(k) { return Math.max(0, (this.ar.cd[k] || 0) - this.tick); }
-  cast(k, x, y) { const S = SKILL[k], A = this.ar; if (!S || this.skLeft(k) || this.lost) return false; A.cd[k] = this.tick + this.skCd(k); const f = { k, x, y, r: S.r, a: this.tick, b: this.tick }; if (k === 'strike') { f.b = this.tick + BOMB.end; f.n = 0; } else if (k === 'frost') { f.r = S.r * Math.sqrt(this.tac()); for (const o of this.prey()) if (o.hp > 0 && !o.df && Math.hypot(o.x - x, o.y - y) < f.r) o.fz = Math.max(o.fz || 0, this.tick + (o.t === 'queen' ? 30 : 80)); } else { f.r = S.r * Math.sqrt(this.tac()); f.b = this.tick + Math.round(140 * this.tac()); for (const e of this.ents.values()) if (Math.hypot(e.x - x, e.y - y) < f.r) { const m = BUILD[e.type].hp; e.hp = Math.min(m, e.hp + m * .25 * this.tac()); } } if (f.b > this.tick) A.fx.push(f); this.events.push({ t: 'acast', k, x, y, r: f.r }); return true; }
-  stepFx() { const T = this.tick, A = this.ar; for (const f of A.fx) if (f.k === 'strike' && f.n < BOMB.n && T >= bombAt(f, f.n)[2]) { const [x, y] = bombAt(f, f.n), D = 170 * BOMB.mul * (1 + .16 * (this.ar.w)) * this.fx.ab * this.tac(); f.n++; this.events.push({ t: 'bomb', x, y }); for (const o of this.prey()) if (o.hp > 0 && Math.hypot(o.x - x, o.y - y) < BOMB.r) this.hit(o, D); for (const n of [...this.nests]) if (Math.hypot(n.x + .5 - x, n.y + .5 - y) < 3) this.hurtNest(n, D * .5); } if (A.fx.some(f => f.b <= T)) A.fx = A.fx.filter(f => f.b > T); }
+  cast(k, x, y) { const S = SKILL[k], A = this.ar; if (!S || this.skLeft(k) || this.lost) return false; A.cd[k] = this.tick + this.skCd(k); const P = this.supPow(k), f = { k, x, y, r: this.supR(k), a: this.tick, b: this.tick }; if (k === 'strike') { f.b = this.tick + BOMB.end; f.n = 0; } else if (k === 'frost') this.chillCast(f, P); else { f.b = this.tick + domeT(P); for (const e of this.ents.values()) if (Math.hypot(e.x - x, e.y - y) < f.r) { const m = BUILD[e.type].hp; e.hp = Math.min(m, e.hp + m * .25 * P); } } if (f.b > this.tick) A.fx.push(f); this.events.push({ t: 'acast', k, x, y, r: f.r }); return true; }
+  stepFx() { const T = this.tick, A = this.ar; if (T % 2 === 0) this.chillStep(A.fx); for (const f of A.fx) if (f.k === 'strike' && f.n < BOMB.n && T >= bombAt(f, f.n)[2]) { const [x, y] = bombAt(f, f.n), D = this.strikeDmg(); f.n++; this.events.push({ t: 'bomb', x, y }); for (const o of this.prey()) if (o.hp > 0 && Math.hypot(o.x - x, o.y - y) < BOMB.r) this.hit(o, D); for (const n of [...this.nests]) if (Math.hypot(n.x + .5 - x, n.y + .5 - y) < BOMB.r) this.hurtNest(n, D * .5); } if (A.fx.some(f => f.b <= T)) A.fx = A.fx.filter(f => f.b > T); }
 
   step() {
     const A = this.ar; if (!this.lost) super.step(); if (this.lost) { A.st = 'over'; return; } const T = this.tick; if (A.fx.length) this.stepFx(); if (T % 10) return; this.supplyAll(); this.stepWaves();
@@ -193,11 +199,24 @@ export class Arena extends Sim {
 
   // ---- 저장 ----
   save() { return { ...super.save(), arena: 1, ar: structuredClone(this.ar), minis: this.minis.map(m => { const { up, q, mh, ...o } = this.packMech(m); return o; }), sm: undefined }; }
-  static load(raw) { const s = super.load(raw); s.setKit(); s.ar = { ...freshAr(), ...raw.ar }; if (!s.ar.fm && s.ar.at.length) s.ar.fm = 'multi'; s.finds = s.ar.cap ? [{ x: s.ar.cap.x, y: s.ar.cap.y, k: 'meteor' }] : []; s.minis = (raw.minis || []).map(m => ({ ...m, up: s.mech.up })); for (const n of s.nests) for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) if (i * i + j * j < 122) s.land[(n.y + j) * W + n.x + i] = 0; s.makeFlow(); s.nest0 = RING.reduce((a, [n]) => a + n, 0); s.fitTraits(); s.dirty = true; s.rebuild(); return s; }
+  static load(raw) { const s = super.load(raw); s.setKit(); s.ar = { ...freshAr(), ...raw.ar }; if (!s.ar.fm && s.ar.at.length) s.ar.fm = 'multi'; s.finds = s.ar.cap ? [{ x: s.ar.cap.x, y: s.ar.cap.y, k: 'meteor' }] : []; s.minis = (raw.minis || []).map(m => ({ ...m, up: s.mech.up })); for (const n of s.nests) for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) if (i * i + j * j < 122) s.land[(n.y + j) * W + n.x + i] = 0; s.makeFlow(); s.nest0 = RING.reduce((a, [n]) => a + n, 0); s.fitTraits(); if (![...s.ents.values()].some(e => e.type === 'lab') && !s.cells('lab', C - 1, C + 6).some(([i, j]) => s.at(i, j))) s.lend('lab', -1, 6); s.dirty = true; s.rebuild(); return s; } // 1.25까지의 판에는 연구소가 없었다
 }
 
-// ---- 본래 공장에 주는 보상. 같은 위협 단계의 같은 웨이브는 한 번만 CPU를 주고, 다시 이기면 훈장을 준다 ----
-export const freshSm = () => ({ n: 0, best: 0, top: 0, got: {}, sec: 0 });
-export function payHome(home, lv, w) {
-  const Z = home.sm ||= freshSm(), new1 = w > Z.best; Z.best = Math.max(Z.best, w); if (w >= LAST) Z.top = Math.max(Z.top, lv + 1); const P = PAYW[w], G = Z.got[lv] ||= []; if (!P || !home.story()) return { new1 }; if (G.includes(w)) { home.medal++; return { new1, medal: 1 }; }
-  G.push(w); home.cpu += P.cpu; for (let i = 0; i < (P.card || 0); i++) home.earn('sim'); return { new1, cpu: P.cpu, card: P.card || 0 }; }
+// ---- 본래 공장에 주는 보상. 웨이브마다 결과를 적어 두고(run), 사용자가 수령할 때 본래 공장에 넣는다 ----
+// 같은 위협 단계의 같은 웨이브는 한 번만 CPU와 특성 카드를 주고, 다시 이기면 훈장을 준다
+// runs = 판마다의 결과 [{ id, lv, c, L: [{ w, sec, k, n, cpu, medal, card, ok }], kills, nest, mech, t, end }]. ok = 수령했다
+export const freshSm = () => ({ n: 0, best: 0, top: 0, got: {}, sec: 0, runs: [], v: 2 });
+export function smOf(home) { // 1.25까지의 기록: 이미 넘긴 5, 10웨이브의 카드를 받을 보상으로 넣는다. 20웨이브를 넘겼으면 15웨이브도 넘긴 것이다
+  const Z = home.sm ||= freshSm(); if (Z.v === 2) return Z; Z.v = 2; Z.runs = []; if (!home.story()) return Z;
+  for (const lv in Z.got) { const G = Z.got[lv]; if (G.includes(20) && !G.includes(15)) G.push(15); const L = [5, 10, 15].filter(w => G.includes(w)).map(w => ({ w, card: PAYW[w].card })); if (L.length) Z.runs.push({ id: 'old' + lv, old: 1, lv: +lv, L }); } return Z; }
+export function payHome(home, lv, w, r = {}) { // r = { id, c, sec, k, n, kills, nest, mech, t }
+  const Z = smOf(home), new1 = w > Z.best; Z.best = Math.max(Z.best, w); if (w >= LAST) Z.top = Math.max(Z.top, lv + 1); if (!home.story()) return { new1 };
+  const id = r.id ?? 0; let R = Z.runs.find(o => o.id === id && !o.end); if (!R) { Z.runs.push(R = { id, lv, c: r.c, L: [] }); trim(Z); } noteRun(R, r); if (R.L.some(o => o.w === w)) return { new1 };
+  const P = PAYW[w], G = Z.got[lv] ||= [], o = { w, sec: r.sec || 0, k: r.k || 0, n: r.n || 0 }; if (P) if (G.includes(w)) o.medal = 1; else { G.push(w); if (P.cpu) o.cpu = P.cpu; if (P.card) o.card = P.card; } R.L.push(o); return { new1, cpu: o.cpu || 0, medal: o.medal || 0, card: o.card || 0 }; }
+const noteRun = (R, r) => { for (const k of ['kills', 'nest', 'mech', 't', 'end']) if (r[k] != null) R[k] = r[k]; };
+export const endRun = (home, id, r) => { const R = home.sm?.runs?.find(o => o.id === id && !o.end); if (R) noteRun(R, r); };
+const pays = o => !!(o.cpu || o.medal || o.card), open = R => R.L.some(o => pays(o) && !o.ok);
+const trim = Z => { while (Z.runs.length > 4) { const i = Z.runs.findIndex((R, i) => i < Z.runs.length - 1 && !open(R)); if (i < 0) return; Z.runs.splice(i, 1); } }; // 받을 것이 남은 판은 지우지 않는다
+// 아직 받지 않은 보상의 합과, 모두 받기
+export const dueOf = home => { const s = { n: 0, cpu: 0, medal: 0, card: 0 }; if (home.story()) for (const R of smOf(home).runs) for (const o of R.L) if (pays(o) && !o.ok) { s.n++; for (const k of ['cpu', 'medal', 'card']) s[k] += o[k] || 0; } return s; };
+export function claim(home) { const s = dueOf(home); if (!s.n) return null; for (const R of home.sm.runs) for (const o of R.L) if (pays(o)) o.ok = 1; home.cpu += s.cpu; home.medal += s.medal; for (let i = 0; i < s.card; i++) home.earn('sim'); trim(home.sm); return s; }
