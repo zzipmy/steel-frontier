@@ -1,7 +1,7 @@
 // 1.10 화면: 본부 창고 물건 판매(누르면 10개, 꾹 누르면 계속), 가진 돈 표시, 컨베이어 등급 바꾸기, 결합기가 필요한 자리 안내
 import { ITEMS, BUILD, TECHS } from './data.js'; import { PRICE, LADDER, BUNDLE, sellRate, won } from './trade.js';
 export const COIN = '<svg class="cn1" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#e3b341"/><circle cx="12" cy="12" r="7" fill="none" stroke="#8a6414" stroke-width="1.6"/><path d="M8 9l1.6 6L12 10l2.4 5L16 9" fill="none" stroke="#5c420c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-export const pay = (have, n) => n ? `<span class="cost ${have < n ? 'bad' : ''}">${COIN}${won(n)}</span>` : '';
+export const pay = (have, n) => n ? `<span class="cost ${have < n ? 'bad' : ''}" data-res="won" data-n="${n}">${COIN}${won(n)}</span>` : '';
 export function setupShop(X) {
   const sh = document.getElementById('sheet'), S = () => X.sim, HOLD = 380; let q = null, raf = 0, skip = 0; const lab = document.createElement('div'); lab.id = 'sellf'; lab.hidden = true; document.body.append(lab);
   const bar = () => { const b = document.getElementById('wonv'); if (b) b.textContent = won(S().won); for (const k of q ? [q.k] : []) { const a = sh.querySelector(`[data-s=${k}]`); if (a) a.textContent = S().stock[k]; } };
@@ -20,16 +20,21 @@ export function setupShop(X) {
   const lineIds = e => X.pref.b1 ? [e.id] : S().lineOf(e), part = (ids, type, up) => { const t = LADDER.indexOf(type); return ids.filter(i => { const n = LADDER.indexOf(S().ents.get(i)?.type); return n >= 0 && (up ? n < t : n > t); }); };
   const techOf = t => Object.values(TECHS).find(T => T.builds?.includes(t))?.n;
   const jamOf = e => S().jams?.find(j => j.b === e || j.m === e);
-  const costOf = c => Object.entries(c).filter(([, n]) => n).map(([k, n]) => n > 0 ? `<span class="cost ${S().stock[k] < n ? 'bad' : ''}">${X.img(k)}${n}</span>` : `<span class="cost gt">${X.img(k)}+${-n}</span>`).join('');
+  const costOf = c => Object.entries(c).filter(([, n]) => n).map(([k, n]) => n > 0 ? `<span class="cost ${S().stock[k] < n ? 'bad' : ''}" data-res="${k}" data-n="${n}">${X.img(k)}${n}</span>` : `<span class="cost gt">${X.img(k)}+${-n}</span>`).join('');
+  // 이 칸과 이어진 줄에 놓인 자원: 종류별 묶음 수와 개수
+  const tally = L => { const m = {}; for (const b of L) for (const i of b?.items || []) { const q = m[i.k] ||= [0, 0]; q[0]++; q[1] += i.n || 1; } return Object.entries(m).sort((a, b) => b[1][1] - a[1][1]); }, cnt = n => n.toLocaleString('ko-KR'), rows = L => L.map(([k, [b, n]]) => `<span class="need" data-res="${k}">${X.img(k)}<span>${ITEMS[k].n} <b>${cnt(b)}묶음</b>, 모두 ${cnt(n)}개</span></span>`).join('');
+  const flow = e => { const s = S(), L = s.lineOf(e).map(i => s.ents.get(i)), A = tally(L), sum = A.reduce((a, [, q]) => a + q[1], 0), one = tally([e]); return [one.length ? rows(one) : '<span class="need">지금은 비어 있습니다</span>', A.length ? rows(A) : '<span class="need">흐르는 자원이 없습니다</span>', A.length ? `${A.length}종, 모두 ${cnt(sum)}개` : `${L.length}칸`]; };
+  let down = false; sh.addEventListener('pointerdown', () => { down = true; }); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => { down = false; }, 60)); // 누르는 동안에는 바꾸지 않아야 눌린다
+  const live = () => { const a = document.getElementById('bt1'); if (!a || down) return; const e = S().ents.get(X.sheet?.id); if (!e || !e.items) return; const [x, y, t] = flow(e), b = document.getElementById('bt2'), c = document.getElementById('bt3'); if (a._h !== x) { a._h = x; a.innerHTML = x; } if (b._h !== y) { b._h = y; b.innerHTML = y; } c.textContent = t; };
   const U = {
     coin: COIN, pay,
     joinBox(e) { if (S().dirty) S().rebuild(); const j = jamOf(e); if (!j) return ''; const ok = S().builds.has('mrg'); return `<div class="fixb"><p>${j.m === e ? '이 줄은 다른 줄의 옆구리에 닿아 멈춰 있습니다.' : '옆에서 댄 줄이 합쳐지지 못하고 멈춰 있습니다.'} 줄과 줄은 <b>결합기</b>가 있어야 합쳐집니다.${ok ? '' : ` 티어 2 연구 "${TECHS.split.n}"를 마치면 지을 수 있습니다.`}</p>${ok ? `<button class="btn t" data-blt="join">만나는 칸에 결합기 놓기</button>` : ''}</div>`; },
     belt(e) {
-      const s = S(), all = s.lineOf(e), ids = lineIds(e), up = s.beltNext(e.type, true), dn = s.beltNext(e.type, false), hi = LADDER[LADDER.indexOf(e.type) + 1]; const one = (to, u) => { const L = part(ids, to, u); return `<button class="btn ${u ? 't' : ''} bltb" data-blt="${u ? 'up' : 'dn'}"><b>${u ? '▲' : '▼'} ${BUILD[to].n}</b><small>${L.length}칸, 분당 ${BUILD[to].speed * 15}개</small><span>${costOf(s.swapCost(L, to))}</span></button>`; };
-      return `${U.joinBox(e)}<h3>등급 바꾸기 <small>지금 분당 ${BUILD[e.type].speed * 15}개</small></h3><div class="seg"><button data-blt="one" aria-pressed="${!!X.pref.b1}">이 칸만</button><button data-blt="all" aria-pressed="${!X.pref.b1}">이어진 줄 ${all.length}칸</button></div><div class="row bltr">${dn ? one(dn, false) : ''}${up ? one(up, true) : hi ? `<p>연구 "${techOf(hi)}"를 마치면 ${BUILD[hi].n}로 올릴 수 있습니다.</p>` : ''}</div>`; },
+      const s = S(), all = s.lineOf(e), ids = lineIds(e), up = s.beltNext(e.type, true), dn = s.beltNext(e.type, false), hi = LADDER[LADDER.indexOf(e.type) + 1]; const one = (to, u) => { const L = part(ids, to, u); return `<div class="bltw"><button class="btn ${u ? 't' : ''} bltb" data-blt="${u ? 'up' : 'dn'}"><b>${u ? '▲' : '▼'} ${BUILD[to].n}</b><small>${L.length}칸, 분당 ${BUILD[to].speed * 15}개</small></button><div class="needs cn2">${costOf(s.swapCost(L, to))}</div></div>`; };
+      const F = flow(e); return `${U.joinBox(e)}<h3>이 칸에 있는 자원</h3><div class="needs bt" id="bt1">${F[0]}</div><h3>이어진 줄 ${all.length}칸에 흐르는 자원 <small id="bt3">${F[2]}</small></h3><div class="needs bt" id="bt2">${F[1]}</div><h3>등급 바꾸기 <small>지금 분당 ${BUILD[e.type].speed * 15}개</small></h3><div class="seg"><button data-blt="one" aria-pressed="${!!X.pref.b1}">이 칸만</button><button data-blt="all" aria-pressed="${!X.pref.b1}">이어진 줄 ${all.length}칸</button></div><div class="row bltr">${dn ? one(dn, false) : ''}${up ? one(up, true) : hi ? `<p>연구 "${techOf(hi)}"를 마치면 ${BUILD[hi].n}로 올릴 수 있습니다.</p>` : ''}</div>`; },
     bar: () => `<div class="wonbar">${COIN}<b id="wonv">${won(S().won)}</b><small>물건을 누르면 ${BUNDLE}개, 꾹 누르면 계속 팝니다</small></div>`,
     cell: (k, html) => PRICE[k] ? `<button class="cell sellc" data-sell="${k}">${html}<em>${won(Math.round(PRICE[k] * X.sim.fx.price * 10) / 10)}</em></button>` : `<div class="cell">${html}</div>`,
-    refresh: bar,
+    refresh: () => { bar(); live(); },
     // 돈이 모자랄 때 본부 창고로 보내는 단추
     need: n => S().won >= n ? '' : `<div class="row"><button class="btn t" data-a="stock">본부 창고에서 물건 팔기 (${won(n - S().won)} 부족)</button></div>`,
     click(d) {

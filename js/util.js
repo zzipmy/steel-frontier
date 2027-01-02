@@ -23,3 +23,5 @@ export const Util = {
   // 긴급보수: 1초에 한 번씩, 저마다 자기 최대 내구도를 기준으로
   utStep(m) { const u = this.mech.ua?.mend; if (!u) return; const l = u - this.tick, S = this.utSec('mend') * TPS; if (l < 0 || l >= S || l % TPS) return; const h = this.mechStat(m).hp; m.hp = Math.min(h, m.hp + h * this.utPow('mend')); },
 };
+// 받침에 맞는 조사를 붙인다
+export const jo = (w, a, b) => { const c = (w.charCodeAt(w.length - 1) - 0xAC00) % 28; return w + (c > 0 && !(a === '으로' && c === 8) ? a : b); };

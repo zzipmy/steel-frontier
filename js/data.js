@@ -318,7 +318,7 @@ export const KIT = { iron: 800, copper: 400, brick: 300, stone: 50, glass: 80, s
 
 export const OVER = { max: 3, make: 1, pw: .5 }; // 오버클럭 한 단계(CPU 하나)마다 생산 +100%, 전기 +50%
 // 고장: 다음 고장까지 min~max분, 동시에 cap곳까지, 고친 뒤 rest분은 다시 고장 나지 않는다
-export const BRK = { min: 3, max: 10, cap: 3, rest: 20, late: 2, games: 10 };
+export const BRK = { min: 5, max: 10, cap: 3, rest: 30, late: 2, games: 10 };
 // 고장 나는 건물과 단계(미니게임 난이도 1~5). 여기에 없는 건물은 고장 나지 않는다
 export const BTIER = { miner: 1, furnace: 1, asm: 1, lab: 1, wind: 1, gen: 1, pump: 2, furnace2: 2, asm2: 2, scrub: 2, miner2: 3, chem: 3, well: 3, turb: 3, repair: 3, dport: 4, beacon: 4, cc: 4, geo: 4, hydro: 2, diesel: 2, csp: 3, orb: 4, thor: 5, fusion: 5, furnace3: 5, asm3: 5, pad: 5 };
 for (const s of [1, 2, 3, 4]) BUILD['wreck' + s] = { n: '폐건물', k: 'wreck', s, cost: {}, hp: 60 * s * s, junk: 1, cat: 'none', d: '수리하지 못해 폭발한 건물의 잔해입니다. 자리를 차지할 뿐 아무 일도 하지 않습니다.' };

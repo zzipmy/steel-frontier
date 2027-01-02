@@ -25,12 +25,12 @@ export const Care = {
     this.cpu -= n - to; if (n > now && !now0) { e.ow = [n, e.ow?.[1] || OCSEC * TPS]; this.ocs = 1; } else { delete e.ow; if (n) e.oc = n; else delete e.oc; } this.rev++; return true; },
   ocOf(e) { return e.ow?.[0] || e.oc || 0; }, // 장착하는 중인 것까지 더한 CPU 수
 
-  // ---- 고장: 3~10분마다 돌아가는 설비 하나가 멈춘다 ----
+  // ---- 고장: 공장 크기와 상관없이 5~10분마다 돌아가는 설비 하나가 멈춘다 ----
   brokens() { return (this.others || []).filter(e => e.brk); },
   canBreak(e) { const k = kind(e.type); return !!BTIER[e.type] && !e.brk && !this.bfOf(e, 'tough') && !e.mkT && !e.hd && !this.safeT(e) && (k === 'wind' ? !!e.net : k === 'geo' ? !!e.net : k === 'gen' ? !!e.on : !!e.busy || e.st === 'run' || e.st === 'low'); },
   safeT(e) { return Math.max(0, (e.fixT ?? -1e9) + (e.fixR || BRK.rest) * 60 * TPS - this.tick); }, // 고친 뒤 고장 나지 않는 시간이 얼마나 남았나(틱)
   fixLv(e, adj = 0) { return Math.max(1, Math.min(5, Math.min(5, BTIER[e.type] + Math.max(0, (e.brN || 1) - 1)) + adj + (this.vt?.mend || 0))); }, // 수리 난이도: 건물 티어에서 시작해 고장 날 때마다 한 단계씩
-  gapBrk() { return Math.round((BRK.min + this.rand() * (BRK.max - BRK.min)) * 60 * TPS * this.fx.brk); },
+  gapBrk() { return Math.round((BRK.min + this.rand() * (BRK.max - BRK.min)) * 60 * TPS * Math.max(1, this.fx.brk)); },
   stepBrk() { // 1초마다
     if (this.level < 1) return; if (!this.nextBrk) { this.nextBrk = this.tick + this.gapBrk(); return; } if (this.tick < this.nextBrk) return;
     if (this.foes.length || this.pend) { this.nextBrk = this.tick + 30 * TPS; return; } // 공격받는 동안에는 미룬다
@@ -41,7 +41,7 @@ export const Care = {
     if (!e || e.brk || !BTIER[e.type]) return false; let g = kindNo ?? (this.rand() * BRK.games | 0); if (kindNo == null && g === this.lastBk) g = (g + 1) % BRK.games; this.lastBk = g;
     e.brk = 1; e.bk = g; e.brN = (e.brN || 0) + 1; e.busy = false; e.on = false; e.load = 0; e.st = 'broken'; if (e.type === 'beacon') { e.bon = false; for (const t of e._t || []) delete t._m; } if (kind(e.type) === 'geo') this.dirty = true; this.rev++; this.events.push({ t: 'broke', id: e.id, x: e.x, y: e.y, type: e.type }); return true; },
   // 미니게임 결과. 두 번 실패하거나 포기하면 폐건물이 된다
-  // 티어보다 어려운 단계로 고치면 그 건물은 단계마다 20분씩 더 버티고, 공장의 다음 고장도 2분씩 늦어진다
+  // 티어보다 어려운 단계로 고치면 그 건물은 단계마다 30분씩 더 버티고, 공장의 다음 고장도 2분씩 늦어진다
   fixed(id, lv = 0) { const e = this.ents.get(id); if (!e?.brk) return false; const up = Math.max(0, lv - BTIER[e.type]); if (up) { e.fixR = BRK.rest * (1 + up); if (this.nextBrk) this.nextBrk = Math.max(this.nextBrk, this.tick) + up * BRK.late * 60 * TPS; } else delete e.fixR; delete e.brk; delete e.bk; e.fixT = this.tick; e.st = 'idle'; if (kind(e.type) === 'geo') this.dirty = true; this.add1('fix'); this.rev++; return true; },
   failed(id, giveUp) { const e = this.ents.get(id); if (!e?.brk) return null; if (!giveUp && e.brk < 2) { e.brk = 2; return 'retry'; } this.ruin(id); return 'ruin'; },
   ruin(id) { // 폭발: 안의 물건은 사라지고, 끼운 CPU와 강화 부품은 창고로 돌아온다

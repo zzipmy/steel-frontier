@@ -3,7 +3,7 @@ import { ITEMS, TPS } from './data.js'; import { SKILL, SUPMAX, AID, FEED, BOMB,
 const $ = i => document.getElementById(i), SHORT = { strike: '포격', frost: '냉각', dome: '보호막' };
 export const IG = { strike: '<path d="M5 3l7 7M9 2l2 4M3 8l4 2M12 11l3 3"/><circle cx="16" cy="16" r="5"/>', frost: '<path d="M12 2v20M3.500 7l17 10M20.500 7l-17 10M9 3.500L12 6l3-2.500M9 20.500L12 18l3 2.500"/>', dome: '<path d="M3 18a9 9 0 0118 0zM12 9v9M3 21h18M7 11l5 7 5-7"/>' };
 export function setupSupport(X) {
-  const S = () => X.sim, ic = p => `<svg viewBox="0 0 24 24" class="ig">${p}</svg>`, cost = c => Object.entries(c).map(([k, n]) => `<span class="cost ${S().stock[k] < n ? 'bad' : ''}">${X.img(k)}${n}</span>`).join(''), mm = t => { const s = Math.ceil(t / TPS); return s >= 60 ? `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` : s + '초'; };
+  const S = () => X.sim, ic = p => `<svg viewBox="0 0 24 24" class="ig">${p}</svg>`, cost = c => Object.entries(c).map(([k, n]) => `<span class="cost ${S().stock[k] < n ? 'bad' : ''}" data-res="${k}" data-n="${n}">${X.img(k)}${n}</span>`).join(''), mm = t => { const s = Math.ceil(t / TPS); return s >= 60 ? `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` : s + '초'; };
   let n3 = 0, t3 = 0, fl = -999; const taps = () => performance.now() - t3 < 2500 ? n3 : 0;
   // 긴급전투지원 단추의 두 줄: [큰 글자, 작은 글자, 누를 수 있는가]
   const aidTxt = () => { const s = S(), A = s.sup.aid, e = s.aidErr(), w = s.aidLeft(), n = taps(); return A ? A.go ? ['복귀 중', `지원 기체 ${s.aids.length}대`, 0] : [`지원 기체 ${s.aids.length}대`, mm(Math.max(0, A.end - s.tick)), 0] : w ? ['긴급전투지원', `${mm(w)} 뒤`, 0] : e ? ['긴급전투지원', s.mech && !s.mech.mk ? '공격 때 사용' : '기체 필요', 0] : n ? ['긴급전투지원', `${3 - n}번 더 누르기`, 1] : ['긴급전투지원', '세 번 누르기', 1]; };

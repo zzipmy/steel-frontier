@@ -7,7 +7,7 @@ export function setupMid(X) {
   const S = () => X.sim, name = no => `중형 ${no + 1}호`, far = m => Math.round(Math.hypot(m.x - C, m.y - C)), sec = m => Math.max(0, Math.ceil((m.off - S().tick) / TPS)) + '초', pct = Math.round(MID.part * 100);
   let want = null; // 수리하러 기체를 보낸 곳
   const state = m => !m.st ? `고장, ${X.side(m.x, m.y)} ${far(m)}칸` : m.off ? m.mk ? `수리하는 중 ${sec(m)}` : `다시 일어나는 중 ${sec(m)}` : `${Math.ceil(m.hp)}/${S().mechStat(m).hp}`;
-  const need = c => Object.entries(c).map(([k, n]) => `<span class="need ${S().stock[k] >= n ? 'ok' : ''}">${X.img(k)}${ITEMS[k].n} ${S().stock[k]}/${n}</span>`).join('');
+  const need = c => Object.entries(c).map(([k, n]) => `<span class="need ${S().stock[k] >= n ? 'ok' : 'bad'}" data-res="${k}" data-n="${n}">${X.img(k)}${ITEMS[k].n} ${S().stock[k]}/${n}</span>`).join('');
   const sheets = {
     mid() {
       const s = S(), m = s.mids.find(m => m.no === X.sheet.id); if (!m) return X.hd(MID.n); if (m.st) return X.hd(name(m.no), 'mgun0') + `<p>고친 기체입니다. 전투 기체 창에서 함께 움직입니다.</p><div class="row"><button class="btn t" data-pl="mech">전투 기체 창 열기</button></div>`;
