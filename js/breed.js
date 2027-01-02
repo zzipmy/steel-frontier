@@ -9,7 +9,7 @@ export const Breed = {
   aura(f, E) { const T = this.tick; if ((T + f.id) % 20) return; const R = E.heal ? 5.5 : NOBLE.r; let n = 0; for (const o of this.prey()) { if (o === f || o.df || o.hp <= 0 || Math.hypot(o.x - f.x, o.y - f.y) > R) continue; if (f.el === 2) o.ral = T + 24; if (E.heal && o.t !== 'mend') { /* 저희끼리는 고치지 못한다: 둘만 남으면 끝나지 않는다 */ const m = o.mh || ENEMY[o.t].hp; if (o.hp < m) { o.hp = Math.min(m, o.hp + m * E.heal * (o.t === 'queen' ? .25 : 1)); n = 1; } } } if (n) f.hl = T; },
   // 폭발종: at = 닿아서 터짐(건물과 기체가 다친다). 총에 맞아 터지면 곁의 적이 다친다
   pop(f, at) {
-    const E = ENEMY[f.t], R = E.boom, D = f.dm || E.dmg; if (f.bx) return; f.bx = 1; this.events.push({ t: 'blast', x: f.x, y: f.y, s: .9 });
+    const E = ENEMY[f.t], R = E.boom, D = f.dm || E.dmg; if (f.bx) return; f.bx = 1; this.events.push({ t: 'blast', x: f.x, y: f.y, s: .9, p: 1 });
     if (!at) { const d = (f.mh || E.hp) * 1.2; for (const o of [...this.prey()]) if (o !== f && !o.df && o.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) < R) this.hit(o, d); return; }
     f.hp = 0; for (const m of this.mechs()) if (Math.hypot(m.x - f.x, m.y - f.y) < R + .8) this.mechHurt(D, null, m); const L = new Set(); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i * i + j * j < R * R) { const e = this.at(Math.floor(f.x) + i, Math.floor(f.y) + j); if (e) L.add(e); } for (const e of L) if (e.hp > 0 && BUILD[e.type]) this.damage(e, D); },
   // 쓰러질 때 생기는 일

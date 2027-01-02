@@ -1,5 +1,5 @@
 // 1.20에서 더한 체계: 항성 관문 뒤에 이어지는 초대형 주문과, 게임을 닫은 동안의 생산. sim.js가 Sim에 붙인다
-import { ITEMS, MILESTONES } from './data.js';
+import { ITEMS, MILESTONES, RECIPES, TECHS, TIER, START } from './data.js';
 
 // 초대형 주문. par 이 시간(분) 안에 채우면 훈장이 두 배. 열 건을 마치면 처음부터 더 큰 양으로 다시 온다
 export const BIG = [
@@ -15,7 +15,13 @@ export const BIG = [
   { n: '별의 공장', need: { gate: 80, steel: 20000, chip: 4000 }, par: 75, medal: 25, d: '행성 하나를 통째로 공장으로 바꾸는 마지막 주문입니다.' },
 ];
 const five = v => v >= 1000 ? Math.round(v / 500) * 500 : Math.max(5, Math.round(v / 5) * 5);
-export const AWAY = { rate: .1, max: 24 * 3600, min: 60, span: 10 }; // 닫은 동안의 생산 비율, 인정하는 시간(초), 이보다 짧으면 세지 않음(초), 평균을 내는 구간(분)
+export const AWAY = { rate: .1, max: 24 * 3600, min: 60, span: 10, cap: [0, 1000, 500, 500, 100, 100, 100] }; // cap = 물건의 티어마다 한 번 닫을 때 얻는 최대 개수. 닫은 동안의 생산 비율, 인정하는 시간(초), 이보다 짧으면 세지 않음(초), 평균을 내는 구간(분)
+
+// 물건이 처음 나오는 티어. 목표와 연구 자료에서 바로 뽑는다. 연습 지도에만 있는 것처럼 어디에도 없으면 6
+const tierAt = lv => { let t = 1; TIER.forEach((x, i) => { if (lv >= x.at) t = i + 1; }); return t; }; let IT = null;
+export const needTier = t => { const N = TECHS[t].need; return TECHS[t].tier || (N.includes('s_deep') ? 6 : N.includes('s_chem') ? 5 : N.includes('s_ele') ? 4 : N.includes('s_mec') ? 3 : 2); };
+export function itemTier(k) { if (!IT) { IT = {}; const low = (k, t) => { IT[k] = Math.min(IT[k] ?? 99, t); }, rec = (r, t) => { for (const k in RECIPES[r].out) if (!RECIPES[r].alt) low(k, t); }; for (const o of START.ores) low(o, 1); for (const r of START.recipes) rec(r, 1); MILESTONES.forEach((m, i) => { for (const r of m.recipes) rec(r, tierAt(i + 1)); }); for (const t in TECHS) { const n = needTier(t); for (const o of TECHS[t].ore || []) low(o, n); for (const r of TECHS[t].recipes || []) rec(r, n); } } return Math.min(IT[k] ?? 6, 6); }
+export const awayCap = k => AWAY.cap[itemTier(k)];
 
 export const Late = {
   bigOn() { return this.level >= MILESTONES.length && !this.D().free && !this.D().scen && !this.ar; },
@@ -29,6 +35,6 @@ export const Late = {
   // 최근 몇 분의 평균으로 만든 양에서 쓴 양을 뺀 값(분당)
   netRate() { const L = (this.mh || []).slice(-AWAY.span), o = {}; if (L.length) for (const { m, u } of L) { for (const k in m) o[k] = (o[k] || 0) + m[k] / L.length; for (const k in u) o[k] = (o[k] || 0) - u[k] / L.length; } else if (this.hist.length) { const f = 12 / this.hist.length; for (const h of this.hist) for (const k in h) o[k] = (o[k] || 0) + h[k] * f; for (const h of this.histU) for (const k in h) o[k] = (o[k] || 0) - h[k] * f; } for (const k in o) if (!(o[k] > .01) || !ITEMS[k] || ITEMS[k].fl) delete o[k]; return o; },
   restWork(sec) { // 저장한 때부터 지난 시간(초)으로 셈한다. 시계가 거꾸로 갔으면 0
-    if (!(sec >= AWAY.min) || this.D().free || this.D().scen || this.ar || this.lost) return null; const s = Math.min(sec, AWAY.max), R = this.netRate(), got = {}; for (const k in R) { const n = Math.floor(R[k] * (AWAY.rate + this.fx.away) * s / 60 + 1e-6); if (n > 0) { got[k] = n; this.stock[k] = (this.stock[k] || 0) + n; this.made[k] = (this.made[k] || 0) + n; this.cnt.away = (this.cnt.away || 0) + n; } }
-    return { sec: s, real: sec, got, cut: sec > AWAY.max }; },
+    if (!(sec >= AWAY.min) || this.D().free || this.D().scen || this.ar || this.lost || this.awOff) return null; const s = Math.min(sec, AWAY.max), R = this.netRate(), got = {}, full = []; for (const k in R) { const w = Math.floor(R[k] * (AWAY.rate + this.fx.away) * s / 60 + 1e-6), n = Math.min(w, awayCap(k)); if (n < w) full.push(k); if (n > 0) { got[k] = n; this.stock[k] = (this.stock[k] || 0) + n; this.made[k] = (this.made[k] || 0) + n; this.cnt.away = (this.cnt.away || 0) + n; } }
+    return { sec: s, real: sec, got, full, cut: sec > AWAY.max }; },
 };

@@ -1,10 +1,13 @@
 // 소리는 모두 코드로 합성한다. 음악은 5음 음계에서 매번 새로 고르는 즉흥 음이다.
-let ctx, out, on = { sfx: true, music: false }, timer;
+let ctx, out, on = { sfx: true, music: false }, timer, mute = 0;
+const OLD = { boom: 1, hit: 1, warn: 1 };
+export const hush = v => { mute = v; }; // 새 전투 소리가 대신 나는 동안 옛 소리를 막는다
+export const actx = () => { if (!on.sfx) return null; init(); return ctx; }, actxIf = () => on.sfx && ctx?.state === 'running' ? ctx : null;
 const f = n => 220 * 2 ** (n / 12);
 export function setAudio(o) { on = o; if (o.music) { init(); play(); } else { clearTimeout(timer); timer = 0; } }
 function init() { if (ctx) { ctx.resume?.(); return; } try { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination); } catch { ctx = null; } }
 function note(freq, at, len, vol, type = 'sine', to) { if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(freq, at); if (to) o.frequency.exponentialRampToValueAtTime(to, at + len); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .01); g.gain.exponentialRampToValueAtTime(.0005, at + len); o.connect(g).connect(out); o.start(at); o.stop(at + len + .05); }
-export function sfx(k) { if (!on.sfx) return; init(); if (!ctx) return; const t = ctx.currentTime;
+export function sfx(k) { if (!on.sfx || mute && (mute > 1 || OLD[k])) return; init(); if (!ctx) return; const t = ctx.currentTime;
   if (k === 'put') { note(190, t, .1, .3, 'triangle', 320); } if (k === 'rm') note(330, t, .13, .22, 'triangle', 140); if (k === 'no') note(120, t, .16, .2, 'square', 90); if (k === 'tap') note(520, t, .05, .12); if (k === 'get') { note(620, t, .08, .16); note(930, t + .06, .1, .14); }
   if (k === 'find' || k === 'level') [0, 5, 9, 14, 17].slice(0, k === 'level' ? 5 : 3).forEach((n, i) => note(f(12 + n), t + i * .09, .5, .2, 'triangle')); if (k === 'warn') [0, .22].forEach(d => note(440, t + d, .18, .18, 'sawtooth', 330)); if (k === 'hit') note(150, t, .14, .16, 'sawtooth', 50); if (k === 'boom') { note(90, t, .7, .5, 'sawtooth', 28); note(240, t, .25, .3, 'square', 40); note(60, t + .05, .9, .4, 'triangle', 25); } }
 // 1.15 티어 상승: 빛을 모으는 소리, 쏘아 올리는 소리, 알리는 화음. n(1~5)이 클수록 길고 두텁다
@@ -15,6 +18,3 @@ export function fanfare(n) { const t = ready(); if (!t) return; [0, 4, 7, 12, 16
 export function pluck(i) { if (!on.sfx) return; init(); if (!ctx) return; const n = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, i)], t = ctx.currentTime; note(f(12 + n), t, .16, .2, 'triangle'); note(f(24 + n), t, .09, .07); } // 이어서 맞힐수록 높아지는 음
 export function tone(i) { if (!on.sfx) return; init(); if (ctx) note(f([3, 7, 10, 15, 19, 22][i]), ctx.currentTime, .34, .24, 'triangle'); } // 신호 기억 미니게임의 음
 function play() { clearTimeout(timer); if (!on.music) return; if (ctx && !document.hidden) { const S = [0, 2, 5, 7, 9, 12, 14, 17], t = ctx.currentTime + .05; note(f(S[Math.random() * 8 | 0]), t, 2.6, .07, 'triangle'); if (Math.random() < .4) note(f(S[Math.random() * 4 | 0] - 12), t, 4, .09); } timer = setTimeout(play, 600 + Math.random() * 1500); }
-// 총소리: 짧은 잡음을 걸러 낸 '탁' 소리와 낮은 울림. 여러 포탑이 함께 쏴도 초당 14번까지만
-let hiss, lastS = 0;
-export function shot(vol = 1) { if (!on.sfx || vol < .05 || !ctx || ctx.state !== 'running') return; const t = ctx.currentTime; if (t - lastS < .07) return; lastS = t; if (!hiss) { hiss = ctx.createBuffer(1, ctx.sampleRate * .09, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; } const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = hiss; s.playbackRate.value = .8 + Math.random() * .4; b.type = 'bandpass'; b.frequency.value = 900 + Math.random() * 500; b.Q.value = .8; g.gain.value = .5 * vol; s.connect(b).connect(g).connect(out); s.start(t); note(120, t, .05, .1 * vol, 'square', 60); }

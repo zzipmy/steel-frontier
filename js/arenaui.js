@@ -84,7 +84,7 @@ ${last ? `<p>남아서 끝없이 강해지는 웨이브에 도전할 수도 있�
       case 'see': X.closeSheet(); X.view.fly = v.split(',').map(Number); return true; case 'hunt': { const [x, y] = v.split(',').map(Number); return send('atk', x + .5, y + .5, '전투 기체가 군락으로 갑니다'); } case 'cap': return s.ar.cap ? send('move', s.ar.cap.x + .5, s.ar.cap.y + .5, '전투 기체가 보급 캡슐로 갑니다') : true;
       case 'who': s.ar.who = v; X.redraw(); return true; case 'pick': if (win) win.re = 1; X.openSheet('trait'); return true; case 'done': win ||= { w: s.ar.w, late: 1 }; X.openSheet('simwin'); return true; case 'home': back(); return true; case 'again': { const L = end.lv; end = null; wipe(); cls = s.mech.c; lv = L; start(); return true; }
       case 'on': X.closeSheet(); if (s.ar.st === 'end') { s.endless(); X.past.say('여기서부터는 아무도 기록을 남기지 않았습니다', 5, 1); } win = null; return true; case 'sk': cast(v); return true; } return true; }
-  function send(k, x, y, t) { if (S().orderMech(k, x, y)) { X.closeSheet(); X.sfx('put'); X.toast(t); } else { X.sfx('no'); X.toast('지금 움직일 수 있는 전투 기체가 없습니다'); } return true; }
+  function send(k, x, y, t) { if (S().orderMech(k, x, y)) { X.closeSheet(); X.war.say(k === 'atk' ? 'atk' : k === 'home' ? 'home' : 'move', S().mech); X.toast(t); } else { X.sfx('no'); X.toast('지금 움직일 수 있는 전투 기체가 없습니다'); } return true; }
   function cast(k) { const s = S(); if (X.cmd === k) return X.setCmd(null); const n = s.skLeft(k); if (n) { X.sfx('no'); return X.toast(`${SKILL[k].n}은 ${Math.ceil(n / TPS)}초 뒤에 다시 쓸 수 있습니다`); } X.sfx('tap'); X.setCmd(k); }
   const tap = (k, x, y) => { if (!on() || !SKILL[k]) return false; S().cast(k, x, y); return true; };
 
