@@ -49,6 +49,19 @@ export const MORE = {
   twin2: { n: '이중 장전', d: '곡사포를 쏠 때 25% 확률로 같은 자리에 한 발 더', r: 'r', max: 1, l: 'mech', g: 'burst', on: CL('how'), f: t => t.tw = .25 },
   mkill: { n: '역전의 용사', d: '전투 기체가 적 25마리를 쓰러뜨릴 때마다 피해 1% 증가, 30%까지', r: 'e', max: 1, l: 'mech', g: 'medal', on: s => NA(s) && ME(s), f: t => t.mkill = 1 },
   glass: { n: '유리 대포', d: '전투 기체의 피해 45% 증가. 대신 내구도 35% 감소', r: 'e', max: 1, l: 'mech', g: 'burst', on: ME, trade: 1, f: t => { t.am += .45; t.ahx *= .65; } },
+  // 1.25: 전투 기체를 키우는 카드
+  mfast: { n: '고속 장전기', d: '전투 기체의 공격 속도 7% 증가', r: 'c', max: 4, l: 'mech', g: 'ammo', on: ME, f: t => t.mrt += .07 },
+  macc:  { n: '영점 조정', d: '전투 기체의 명중률 5%p 증가. 100%를 넘으면 두 배 피해의 확률이 됨', r: 'c', max: 3, l: 'mech', g: 'aim', on: CL('gun', 'how'), f: t => t.mac += .05 },
+  mgun:  { n: '야전 주포 개조', d: '지금 바로 전투 기체의 주포와 장전 장치가 한 단계씩 오름', r: 'u', max: 4, l: 'mech', g: 'wrench', on: ME, act: s => s.freeUp(['gun', 'rate']) },
+  mbody: { n: '야전 장갑 개조', d: '지금 바로 전투 기체의 장갑과 수리 장치가 한 단계씩 오름', r: 'u', max: 4, l: 'mech', g: 'shield', on: ME, act: s => s.freeUp(['armor', 'fix']) },
+  mbig:  { n: '대형 탄두', d: '기관총과 곡사포의 폭발 범위 15% 증가', r: 'u', max: 2, l: 'mech', g: 'burst', on: CL('gun', 'how'), f: t => t.msp += .15 },
+  mutil: { n: '보조 축전지', d: '긴급보수, 긴급가속, 사격난사가 3초 더 이어짐', r: 'u', max: 2, l: 'mech', g: 'clock', on: s => ME(s) && ['mend', 'dash', 'spray'].some(k => s.utHas(k)), f: t => t.uts += 3 },
+  mspry: { n: '난사 교본', d: '사격난사 동안 공격 속도 30%p 더 증가', r: 'r', max: 2, l: 'mech', g: 'ammo', on: s => ME(s) && s.utHas('spray'), f: t => t.mspr += .3 },
+  mlast: { n: '배수의 진', d: '전투 기체의 내구도가 40% 아래면 피해 40% 증가', r: 'r', max: 1, l: 'mech', g: 'flame', on: ME, f: t => t.mlast = .4 },
+  aidn:  { n: '증원 요청', d: '긴급전투지원으로 오는 기체 한 대 추가', r: 'r', max: 2, l: 'mech', g: 'duo', on: s => NA(s) && ME(s) && s.supOn(), f: t => t.aidn++ },
+  mheat: { n: '달아오른 총열', d: '전투 기체가 쉬지 않고 쏘면 5초마다 공격 속도 5% 증가, 25%까지', r: 'e', max: 1, l: 'mech', g: 'flame', on: ME, f: t => t.mheat = 1 },
+  mshld: { n: '비상 방벽', d: '전투 기체의 내구도가 35% 아래로 떨어지면 5초 동안 받는 피해 80% 감소. 90초마다 한 번', r: 'e', max: 1, l: 'mech', g: 'shield', on: ME, f: t => t.msh = 1 },
+  mtwin: { n: '쌍열 주포', d: '전투 기체의 주포가 25% 확률로 곧바로 한 번 더 쏨', r: 'l', max: 1, l: 'mech', g: 'duo', on: ME, f: t => t.mtw = .25 },
   mphx:  { n: '불굴의 동력로', d: '전투 기체가 쓰러질 때 내구도 절반으로 다시 일어섬. 5분에 한 번', r: 'l', max: 1, l: 'mech', g: 'flame', on: s => NA(s) && ME(s), f: t => t.mphx = 1 },
   // ---- 생산 ----
   std:   { n: '작업 표준', d: '제련과 조립 속도 4% 증가', r: 'c', max: 4, l: 'make', g: 'gear', f: t => t.cs += .04 },
@@ -105,6 +118,8 @@ export const MORE = {
   x_bolt: { n: '폭풍의 눈', d: '방전탑과 광선포탑의 피해 45% 증가', r: 'x', max: 1, l: 'war', g: 'volt', need: ['volt', 'chain'], f: t => t.arcd += .45 },
   x_titan: { n: '강철의 거인', d: '전투 기체의 내구도 30% 증가, 쓰러뜨려 되찾는 내구도 두 배', r: 'x', max: 1, l: 'mech', g: 'mech', need: ['mhull', 'mvamp'], f: t => { t.ah += .3; t.aex = 2; } },
   x_wing: { n: '강철 편대', d: '중형 기체의 공격력 35% 증가, 쓰러져도 8초 만에 일어남', r: 'x', max: 1, l: 'mech', g: 'duo', need: ['mid1', 'mid2'], f: t => { t.midd += .35; t.midt = 8; } },
+  x_fury: { n: '강철의 폭풍', d: '전투 기체의 공격 속도 15%, 피해 10% 증가', r: 'x', max: 1, l: 'mech', g: 'ammo', need: ['mfast', 'mcrit'], f: t => { t.mrt += .15; t.am += .1; } },
+  x_wall: { n: '무너지지 않는 벽', d: '전투 기체의 내구도 15% 증가, 스스로 고치는 속도 두 배', r: 'x', max: 1, l: 'mech', g: 'shield', need: ['mshld', 'mrep'], f: t => { t.ah += .15; t.mf += 1; } },
   x_line: { n: '무결점 공장', d: '제련과 조립 속도 8% 증가, 결과물이 두 배가 될 확률 6%p 증가', r: 'x', max: 1, l: 'make', g: 'gear', need: ['crit', 'std'], f: t => { t.cs += .08; t.crit += .06; } },
   x_vein: { n: '마르지 않는 땅', d: '채광해도 매장량이 줄지 않음', r: 'x', max: 1, l: 'make', g: 'pick', need: ['vein', 'bit'], f: t => t.vein = 1 },
   x_flow: { n: '멈추지 않는 흐름', d: '컨베이어 속도 10% 증가, 로봇팔이 한 번에 하나씩 더 집음', r: 'x', max: 1, l: 'move', g: 'belt', need: ['belt', 'arm'], f: t => { t.belt += .1; t.grip += 1; } },
@@ -113,6 +128,6 @@ export const MORE = {
   x_bank: { n: '개척 은행', d: '이자의 한도가 300원에서 1,500원으로 증가', r: 'x', max: 1, l: 'eco', g: 'coin', need: ['price', 'save'], f: t => t.bank = 1500 },
 };
 // 새 카드가 쓰는 효과표의 처음 값
-export const MOREFX = () => ({ td: 1, arcd: 1, bhp: 1, wv: 1, scar: 0, crown: 0, storm: 0, mv: 1, mf: 1, midt: 30, mr: 1, mut: 1, muc: 1, mdn: 1, mcd: 1, midd: 1, midp: 0, sgr: 1, mc: 0, ctr: 1, cone: 1, wman: 0, tw: 0, mkill: 0, ahx: 1, aex: 1, mphx: 0, cs: 1, ms: 1, hand: 1, ocp: 0, bfl: 1, arcn: 0, ocx: 0, bfp: 1, mass: 0, trk: 1, wing: 1, dock: 1, cargo: 1, grip: 0, rest: 1, batt: 1, gen: 1, moon: 0, spare: 0, pwx: 1, lab: 1, app: 1, samp: 0, unit: 1, orbit: 0, price: 1, head: 0, save: 0, bank: 300, con: 0, toll: 1, away: 0, luck: 0, again: 0, blood: 0, gat: 0 });
+export const MOREFX = () => ({ td: 1, arcd: 1, bhp: 1, wv: 1, scar: 0, crown: 0, storm: 0, mv: 1, mf: 1, midt: 30, mr: 1, mut: 1, muc: 1, mdn: 1, mcd: 1, midd: 1, midp: 0, sgr: 1, mc: 0, ctr: 1, cone: 1, wman: 0, tw: 0, mkill: 0, ahx: 1, aex: 1, mphx: 0, cs: 1, ms: 1, hand: 1, ocp: 0, bfl: 1, arcn: 0, ocx: 0, bfp: 1, mass: 0, trk: 1, wing: 1, dock: 1, cargo: 1, grip: 0, rest: 1, batt: 1, gen: 1, moon: 0, spare: 0, pwx: 1, lab: 1, app: 1, samp: 0, unit: 1, orbit: 0, price: 1, head: 0, save: 0, bank: 300, con: 0, toll: 1, away: 0, luck: 0, again: 0, blood: 0, gat: 0, mrt: 1, mac: 0, msp: 1, uts: 0, mspr: 0, mlast: 0, mheat: 0, msh: 0, mtw: 0, aidn: 0 });
 // 전투 시뮬레이션에서도 나오는 새 카드
-export const ARDECK = ['twr', 'scar', 'storm', 'mspd', 'mrep', 'mlens', 'mup', 'mcd', 'siegr', 'mcrit', 'cone', 'wman', 'twin2', 'glass', 'luck', 'dice', 'again', 'copy', 'x_bolt'];
+export const ARDECK = ['twr', 'scar', 'storm', 'mspd', 'mrep', 'mlens', 'mup', 'mcd', 'siegr', 'mcrit', 'cone', 'wman', 'twin2', 'mfast', 'macc', 'mgun', 'mbody', 'mbig', 'mutil', 'mspry', 'mlast', 'mheat', 'mshld', 'mtwin', 'x_fury', 'glass', 'luck', 'dice', 'again', 'copy', 'x_bolt'];

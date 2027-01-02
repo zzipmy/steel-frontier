@@ -3,7 +3,7 @@
 import { Sim, W, H, kind } from './sim.js';
 import { BUILD, RECIPES, ENEMY, TPS } from './data.js';
 import { CLS, MECH, mechSum, mechRank } from './mech.js';
-import { TRAITS } from './traits.js'; import { ARDECK } from './deck.js'; import { UTIL } from './util.js'; import { GX } from './gunx.js'; import { SKILL } from './support.js';
+import { TRAITS } from './traits.js'; import { ARDECK } from './deck.js'; import { UTIL } from './util.js'; import { GX } from './gunx.js'; import { SKILL, BOMB, bombAt } from './support.js';
 const C = W / 2, M = C + .5, PREP = 5 * 60 * TPS, LATE = 45 * TPS;
 
 // 시뮬레이션에서 지을 수 있는 것과, 이미 지어져 있는 기지
@@ -182,8 +182,8 @@ export class Arena extends Sim {
   tac() { return 1 + .1 * this.aup('tac'); }
   skCd(k) { return Math.round(SKILL[k].cd * TPS * .9 ** this.aup('tac') * this.fx.ac); }
   skLeft(k) { return Math.max(0, (this.ar.cd[k] || 0) - this.tick); }
-  cast(k, x, y) { const S = SKILL[k], A = this.ar; if (!S || this.skLeft(k) || this.lost) return false; A.cd[k] = this.tick + this.skCd(k); const f = { k, x, y, r: S.r, a: this.tick, b: this.tick }; if (k === 'strike') { f.b = this.tick + 62; f.n = 0; } else if (k === 'frost') { for (const o of this.prey()) if (o.hp > 0 && !o.df && Math.hypot(o.x - x, o.y - y) < S.r * Math.sqrt(this.tac())) o.fz = Math.max(o.fz || 0, this.tick + (o.t === 'queen' ? 30 : 80)); } else { f.r = S.r * Math.sqrt(this.tac()); f.b = this.tick + Math.round(140 * this.tac()); for (const e of this.ents.values()) if (Math.hypot(e.x - x, e.y - y) < f.r) { const m = BUILD[e.type].hp; e.hp = Math.min(m, e.hp + m * .25 * this.tac()); } } if (f.b > this.tick) A.fx.push(f); this.events.push({ t: 'acast', k, x, y, r: f.r }); return true; }
-  stepFx() { const T = this.tick, A = this.ar; for (const f of A.fx) if (f.k === 'strike' && f.n < 6 && T >= f.a + 20 + f.n * 7) { const a = f.n * 2.4 + f.a, d = f.n ? 1.2 + f.n * .45 : 0, x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d, D = 170 * (1 + .16 * (this.ar.w)) * this.fx.ab * this.tac(); f.n++; this.events.push({ t: 'blast', x, y, s: 1.7 }); for (const o of this.prey()) if (o.hp > 0 && Math.hypot(o.x - x, o.y - y) < 3) this.hit(o, D); for (const n of [...this.nests]) if (Math.hypot(n.x + .5 - x, n.y + .5 - y) < 3) this.hurtNest(n, D * .5); } if (A.fx.some(f => f.b <= T)) A.fx = A.fx.filter(f => f.b > T); }
+  cast(k, x, y) { const S = SKILL[k], A = this.ar; if (!S || this.skLeft(k) || this.lost) return false; A.cd[k] = this.tick + this.skCd(k); const f = { k, x, y, r: S.r, a: this.tick, b: this.tick }; if (k === 'strike') { f.b = this.tick + BOMB.end; f.n = 0; } else if (k === 'frost') { f.r = S.r * Math.sqrt(this.tac()); for (const o of this.prey()) if (o.hp > 0 && !o.df && Math.hypot(o.x - x, o.y - y) < f.r) o.fz = Math.max(o.fz || 0, this.tick + (o.t === 'queen' ? 30 : 80)); } else { f.r = S.r * Math.sqrt(this.tac()); f.b = this.tick + Math.round(140 * this.tac()); for (const e of this.ents.values()) if (Math.hypot(e.x - x, e.y - y) < f.r) { const m = BUILD[e.type].hp; e.hp = Math.min(m, e.hp + m * .25 * this.tac()); } } if (f.b > this.tick) A.fx.push(f); this.events.push({ t: 'acast', k, x, y, r: f.r }); return true; }
+  stepFx() { const T = this.tick, A = this.ar; for (const f of A.fx) if (f.k === 'strike' && f.n < BOMB.n && T >= bombAt(f, f.n)[2]) { const [x, y] = bombAt(f, f.n), D = 170 * BOMB.mul * (1 + .16 * (this.ar.w)) * this.fx.ab * this.tac(); f.n++; this.events.push({ t: 'bomb', x, y }); for (const o of this.prey()) if (o.hp > 0 && Math.hypot(o.x - x, o.y - y) < BOMB.r) this.hit(o, D); for (const n of [...this.nests]) if (Math.hypot(n.x + .5 - x, n.y + .5 - y) < 3) this.hurtNest(n, D * .5); } if (A.fx.some(f => f.b <= T)) A.fx = A.fx.filter(f => f.b > T); }
 
   step() {
     const A = this.ar; if (!this.lost) super.step(); if (this.lost) { A.st = 'over'; return; } const T = this.tick; if (A.fx.length) this.stepFx(); if (T % 10) return; this.supplyAll(); this.stepWaves();

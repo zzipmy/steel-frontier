@@ -1,7 +1,7 @@
 // 1.7에서 더한 전투 효과: 탄피, 연사 불꽃, 총구 과열, 연기, 날아가는 총알, 파편, 그을음, 충격파, 화면 흔들림. render.js가 View에 붙인다. 계산에는 관여하지 않는다
 const R = Math.random, CAP = 420, MARKS = 60;
 export const Fx = {
-  fxReset() { this.bits = []; this.marks = []; this.waves = []; this.quake = 0; },
+  fxReset() { this.bits = []; this.marks = []; this.waves = []; this.rings = []; this.quake = 0; this.supReset?.(); },
   // 흩어지는 조각 하나. g = 떨어지는 힘, spin = 도는 빠르기, floor = 바닥에 닿으면 튀는 높이
   bit(k, x, y, z, vx, vy, vz, s, life, o = {}) { if (this.bits.length < CAP) this.bits.push({ k, x, y, z, vx, vy, vz, s, life, t: 0, a: R() * 6, g: 9, ...o }); },
   mark(x, y, r, life = 9) { if (!this.gfx.fx) return; if (this.marks.length >= (this.markCap || MARKS)) this.marks.shift(); this.marks.push({ x, y, r, life: this.markLife || life, t: 0, a: R() * 6 }); },
