@@ -1,0 +1,15 @@
+// 1.28: 물건이 막힌 까닭을 찾는다. 줄 끝에 온 재료가 설비에 들어가지 못하는 경우와, 꺼내는 로봇팔이 모자란 경우
+import { kind } from './sim.js'; import { BUILD, RECIPES, ITEMS } from './data.js'; import { pb, pn } from './bundle.js';
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+// 둘레에서 이 설비로 밀어 넣는 줄과 그 줄의 맨 앞 물건
+function fronts(s, e) { const n = BUILD[e.type].s, L = []; for (let d = 0; d < 4; d++) for (let i = 0; i < n; i++) { const x = d === 1 ? e.x - 1 : d === 3 ? e.x + n : e.x + i, y = d === 2 ? e.y - 1 : d === 0 ? e.y + n : e.y + i, b = s.at(x, y); if (!b || b.was) continue; const k = kind(b.type); if (k === 'belt' && b.dir === d && b.items[0]?.p >= 225) L.push([b, b.items[0].k, b.items.find(q => q.k !== b.items[0].k)?.k]); else if (k === 'split' && b.to?.includes(d) && b.type === 'mrg' && b.q[0]) L.push([b, pb(b.q[0]), b.q.map(pb).find(q => q !== pb(b.q[0]))]); } return L; }
+// 재료를 기다리는 설비인데 줄 끝의 물건이 들어갈 수 없을 때. alien = 쓰지 않는 물건, full = 그 재료는 이미 가득
+export function clogOf(s, e) { if (kind(e.type) !== 'craft' || !e.recipe || e.was || e.brk || e.busy || e.st !== 'wait') return null; const R = RECIPES[e.recipe]; for (const [b, k] of fronts(s, e)) { if (!R.in[k]) return { b, k, why: 'alien' }; if (!s.accepts(e, k)) { const miss = Object.keys(R.in).filter(q => !ITEMS[q].fl && (e.inv[q] || 0) < R.in[q]); if (miss.length && lineHas(s, b, miss)) return { b, k, why: 'full', miss }; } } return null; }
+// 모자란 재료가 같은 줄 뒤쪽에 섞여 오고 있는가
+function lineHas(s, b, miss) { if (b.q) return b.q.some(q => miss.includes(pb(q))) || [0, 1, 2, 3].some(d => { const p = s.at(b.x - DX[d], b.y - DY[d]); return p?.items && p.dir === d && p.items.some(i => miss.includes(i.k)); }); return s.lineOf(b).some(id => s.ents.get(id).items.some(i => miss.includes(i.k))); }
+// 로봇팔 한 대가 건물에서 1분에 꺼내는 수
+export const armPer = (s, type = 'arm') => 1200 / (s.half({ type }) * 2 + 1) * (Math.max(s.bonus.stack, s.bonus.pair ? 2 : 1) + s.fx.grip);
+// 이 설비가 1분에 만드는 고체와, 지금 꺼내는 로봇팔이 1분에 꺼낼 수 있는 수
+export function takeOut(s, e) { const R = RECIPES[e.recipe]; if (!R) return null; let make = 0; for (const k in R.out) if (!ITEMS[k].fl) make += R.out[k]; make *= 60 / R.t * s.speed(e) * (1 + s.modOf(e).pr); if (!make) return null; const n = BUILD[e.type].s; let have = 0, arms = 0; for (let d = 0; d < 4; d++) for (let i = 0; i < n; i++) for (const r of [1, 2]) { const x = d === 1 ? e.x + n - 1 + r : d === 3 ? e.x - r : e.x + i, y = d === 2 ? e.y + n - 1 + r : d === 0 ? e.y - r : e.y + i, a = s.at(x, y); if (a && kind(a.type) === 'arm' && BUILD[a.type].reach1 === r && a.dir === d) { arms++; have += armPer(s, a.type); } } return { make, have, arms }; }
+// 막고 있는 물건을 그 줄에서 모두 걷어 본부로 보낸다. 걷은 수를 돌려준다
+export function unclog(s, c) { let n = 0; const add = m => { n += m; s.stock[c.k] += m; }, strip = e => { if (e.q && kind(e.type) === 'split') e.q = e.q.filter(q => pb(q) !== c.k || (add(pn(q)), false)); else if (e.items) e.items = e.items.filter(i => i.k !== c.k || (add(i.n || 1), false)); }; if (c.b.q) strip(c.b); else for (const id of s.lineOf(c.b)) strip(s.ents.get(id)); return n; }

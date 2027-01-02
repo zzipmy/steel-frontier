@@ -156,12 +156,12 @@ export const MILESTONES = [
   { n: '전자화', need: { board: 450, concrete: 900 }, builds: [], recipes: ['servo', 's_ele', 'frame'], d: '제어기판 생산 라인을 세우세요. 다음 단계에는 제강 연구가 필요합니다.' },
   { n: '중공업', need: { steel: 1500, servo: 170 }, builds: [], recipes: ['relay'], d: '강재와 서보장치를 함께 생산하세요.' },
   { n: '궤도 통신망', need: { relay: 70 }, builds: [], recipes: [], end: 1, d: '궤도 중계기 70기를 완성하면 외부와 연락이 닿습니다.' },
-  { n: '석유화학 단지', need: { resin: 160, cell: 60 }, builds: [], recipes: [], d: '유정 개발과 합성 화학을 연구해 원유에서 합성수지와 전지 셀을 만드세요. 가까운 유정은 균수 군락이 지키고 있습니다.' },
+  { n: '석유화학 단지', need: { resin: 260, cell: 90 }, builds: [], recipes: [], d: '유정 개발과 합성 화학을 연구해 원유에서 합성수지와 전지 셀을 만드세요. 가까운 유정은 균수 군락이 지키고 있습니다.' },
   { n: '집적 산업', need: { chip: 80, steel: 400 }, builds: [], recipes: ['dock'], d: '집적회로를 연구하고 생산 라인을 세우세요.' },
   { n: '궤도 정거장', need: { dock: 14 }, builds: [], recipes: [], end: 2, d: '정거장 모듈 14기를 완성하면 궤도에 정거장이 섭니다.' },
   { n: '원정 준비', need: { dock: 4, chip: 60, concrete: 300 }, builds: ['pad', 'geo'], recipes: ['titan'], go: 1, d: '정거장을 발판 삼아 두 번째 지역으로 떠날 배를 꾸립니다. 티타늄 탐사 연구를 마쳐야 떠날 수 있습니다.' },
   { n: '고원 정착', need: { titan: 200 }, builds: [], recipes: ['alloy', 's_deep'], reg: 1, d: '적색 고원의 티타늄 광맥은 군락이 지킵니다. 포탑을 전진시켜 길을 열고 티타늄을 캐서 녹이세요. 지도 창에서 지역을 옮깁니다.' },
-  { n: '내열 산업', need: { alloy: 600 }, builds: [], recipes: ['rcore', 'gate'], reg: 1, d: '황무지에서 만든 강재를 발사대로 실어 와 내열 합금을 만드세요.' },
+  { n: '내열 산업', need: { alloy: 450 }, builds: [], recipes: ['rcore', 'gate'], reg: 1, d: '황무지에서 만든 강재를 발사대로 실어 와 내열 합금을 만드세요.' },
   { n: '항성 관문', need: { gate: 20 }, builds: [], recipes: [], end: 3, reg: 1, d: '관문 모듈 20기를 완성하면 별 사이의 문이 열립니다. 관문 하나에 정거장 모듈이 하나씩 들어가니 황무지에서 만들어 발사대로 실어 오세요.' },
 ];
 

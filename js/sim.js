@@ -176,7 +176,7 @@ export class Sim {
     const g = (k, n = 1) => { if (!ITEMS[k].fl) this.stock[k] += n; };
     e.items?.forEach(i => g(i.k, i.n || 1)); if (kind(e.type) === 'arm' && e.k) g(e.k, e.n || 1);
     if (kind(e.type) === 'split') e.q.forEach(k => g(pb(k), pn(k))); if (e.type === 'cross' || e.type === 'under') e.q.flat().forEach(i => g(i.k, i.n || 1));
-    for (const v of [e.inv, e.outv]) if (v) for (const k in v) g(k, v[k]);
+    for (const v of [e.inv, e.outv]) if (v) for (const k in v) g(k, v[k]); if (e.ld) { const L = kind(e.type) === 'craft' ? RECIPES[e.recipe]?.in : kind(e.type) === 'lab' ? Object.fromEntries(TECHS[e.tech]?.need.map(k => [k, 1]) || []) : null; for (const k in L) g(k, L[k]); } // 만들던 재료도 돌려준다
     for (const f of e.fl || []) if (f.n) g(f.k, f.n); if (kind(e.type) === 'miner' && e.out) g(e.last || e.ore.k, e.out);
   }
   // 방향을 바꾸면 분배기의 거르기 방향과 우선 방향도 함께 돈다. 그대로 두면 입력 쪽을 가리켜 줄이 멈춘다
@@ -186,7 +186,7 @@ export class Sim {
     const e = this.ents.get(id); if (!e || kind(e.type) !== 'craft') return false;
     if (r && (RECIPES[r].by !== BUILD[e.type].by || !this.recipes.has(r))) return false;
     if (e.recipe === r) return true;
-    this.empty(e); e.inv = {}; e.outv = {}; e.prog = 0; e.busy = false; e.recipe = r; this.rev++; return true;
+    this.empty(e); e.inv = {}; e.outv = {}; e.prog = 0; e.busy = false; delete e.ld; e.recipe = r; this.rev++; return true;
   }
   // 강화 부품: 창고에서 꺼내 빈 칸에 끼운다. i를 주면 그 칸의 부품을 빼서 창고로 돌려준다
   setMod(id, m) { const e = this.ents.get(id), n = BUILD[e?.type]?.slots || 0; if (!ITEMS[m]?.mod || (e.mods?.length || 0) >= n || !(this.stock[m] > 0) || e.type === 'beacon' && ITEMS[m].mod.pr) return false; this.stock[m]--; (e.mods ||= []).push(m); delete e._m; for (const t of e._t || []) delete t._m; return true; }
@@ -271,7 +271,7 @@ export class Sim {
   }
   push(x, y, dir, k, pos = -1, sp = 15, m = 1) { // (x,y)에서 dir 쪽 칸으로 m개를 한 자리로 밀어 넣기. pos가 없으면 칸의 첫머리, 자기부상 줄에는 빈 곳의 가장 앞
     const n = this.at(x + DX[dir], y + DY[dir]); if (!n) return false; const from = (dir + 2) % 4;
-    if (isBelt(n.type)) { if (n.dir === from || n.in >= 0 && n.in !== from && this.lineAt(x, y)) return false; /* 줄끼리는 결합기로만 합쳐진다 */ if (pos < 0) { pos = 0; if (n.type === 'belt4') { const l = n.items[n.items.length - 1]; pos = Math.max(0, Math.min(BUILD.belt4.speed, l ? l.p - GAP : 1e9)); sp = 60; } } else if (n.type !== 'belt4') pos = Math.min(pos, BUILD[n.type].speed); if (this.beltIn(n, k, from, pos, pos - sp, m)) return true; n.want = from; n.wt = this.tick; return false; }
+    if (isBelt(n.type)) { if (n.dir === from || n.in >= 0 && n.in !== from && this.lineAt(x, y)) return false; /* 줄끼리는 결합기로만 합쳐진다 */ if (pos < 0) { /* 이음 시설에서 나올 때도 앞 물건 바로 뒤에 붙인다. 칸 첫머리에만 놓으면 틈이 벌어져 11% 느려진다 */ const l = n.items[n.items.length - 1]; sp = BUILD[n.type].speed; pos = Math.max(0, Math.min(sp, l ? l.p - GAP : 1e9)); } else if (n.type !== 'belt4') pos = Math.min(pos, BUILD[n.type].speed); if (this.beltIn(n, k, from, pos, pos - sp, m)) return true; n.want = from; n.wt = this.tick; return false; }
     if (kind(n.type) === 'split') { if (!inAt(n, dir)) return false; const w = n.wt4, v = n.sv, P = n.type === 'mrg' && n.pri >= 0 && inAt(n, n.pri) ? (n.pri + 2) % 4 : -1, B = this.presses(n); if ((B ? !this.pressFit(n, k, m) : n.q.length >= (n.hi ? 5 : 2)) || P >= 0 && P !== from && w && this.tick - w[P] <= 1 || P !== from && w && v.some((c, s) => s !== from && s !== P && c < v[from] && this.tick - w[s] <= 1)) { if (w) w[from] = this.tick; return false; } /* 결합기: 기다리는 입력 가운데 덜 받은 쪽부터 */
       if (B) this.pressIn(n, k, m); else n.q.push(pk(k, m)); n.src = from; if (w) { v[from]++; const lo = Math.min(...v); if (v[from] - lo > 4) for (let s = 0; s < 4; s++) v[s] = Math.max(v[s], v[from] - 4); } return true; }
     if (n.type === 'cross') { const q = n.q[dir]; if (q.length >= (n.hi ? 8 : 3)) return false; q.push({ k, t: this.tick + (n.hi ? 2 : Math.min(8, 120 / sp)), ...(m > 1 ? { n: m } : {}) }); return true; }
@@ -475,10 +475,10 @@ export class Sim {
   }
   stepLab(e) { // 연구소마다 시편 한 벌씩 소비해 진행한다
     const T = this.tech && TECHS[this.tech]; if (!e.net?.sup) { e.busy = false; e.st = 'nopower'; return; } if (!T) { e.busy = false; e.st = 'notech'; return; }
-    if (e.busy && e.tech !== this.tech) e.busy = false;
-    if (!e.busy) { for (const k of T.need) if (!(e.inv[k] > 0)) { e.st = 'wait'; return; } for (const k of T.need) { e.inv[k]--; this.use(k, 1); } e.busy = true; e.tech = this.tech; e.prog = 0; }
+    if (e.tech !== this.tech) { if (e.ld) { for (const k of TECHS[e.tech]?.need || []) e.inv[k] = (e.inv[k] || 0) + 1; delete e.ld; } e.busy = false; } else if (e.ld) e.busy = true; // 연구를 바꾸면 쓰던 시편을 되돌리고, 정전이면 이어서 한다
+    if (!e.busy) { for (const k of T.need) if (!(e.inv[k] > 0)) { e.st = 'wait'; return; } for (const k of T.need) { e.inv[k]--; this.use(k, 1); } e.busy = true; e.ld = 1; e.tech = this.tech; e.prog = 0; }
     e.st = e.net.sat < 1 ? 'low' : 'run'; e.prog += this.speed(e) * (1 + this.modOf(e).pr) * e.net.sat * this.bonus.lab * this.fx.lab;
-    if (e.prog >= T.t * TPS) { e.prog = 0; e.busy = false; const n = this.tp[this.tech] = (this.tp[this.tech] || 0) + (this.lucky(this.fx.idea) ? 2 : 1); if (n >= this.unit(this.tech)) { const t = this.tech; this.tech = null; this.startWork('tech', t, this.techT(t)); this.events.push({ t: 'lab', k: t }); if (T.rep) { this.tp[t] = 0; this.tech = t; } } }
+    if (e.prog >= T.t * TPS) { e.prog = 0; e.busy = false; delete e.ld; const n = this.tp[this.tech] = (this.tp[this.tech] || 0) + (this.lucky(this.fx.idea) ? 2 : 1); if (n >= this.unit(this.tech)) { const t = this.tech; this.tech = null; this.startWork('tech', t, this.techT(t)); this.events.push({ t: 'lab', k: t }); if (T.rep) { this.tp[t] = 0; this.tech = t; } } }
   }
 
   // ---- 도로 수송 ----
@@ -587,7 +587,7 @@ export class Sim {
     if (this.tick % 500 === 0 && this.atWar()) for (const n of this.nests) if (n.near && this.foes.filter(f => Math.hypot(f.x - n.x, f.y - n.y) < 20).length < 5) for (let i = 0; i < 2; i++) this.spawn(this.wave > 4 && i ? 'ram' : 'scout', n.x + this.rand() * 6 - 3, n.y + 2); // 군락 가까이 지으면 바로 덤빈다
     if (this.tick % 20 === 0) for (const id of this.hurt) { const e = this.ents.get(id); if (!e) { this.hurt.delete(id); continue; } if (this.tick - e.ht > 300) { const m = BUILD[e.type].hp; e.hp = Math.min(m, e.hp + m * .02 * this.fx.mend); if (e.hp >= m) this.hurt.delete(id); } }
     if (this.tick % 20 === 0) { for (const n of this.nests) if (n.young) { n.hp += 700 / 300; if (n.hp >= 900) { n.hp = 900; delete n.young; this.rev++; } } const D = diffOf(this.diff); if (D.grab) { this.nextGrab ||= Math.max(this.tick, D.calm * 60 * TPS) + D.grab * 60 * TPS; if (this.tick >= this.nextGrab) { this.nextGrab = this.tick + D.grab * 60 * TPS; this.settle(); } } }
-    const h = this.hub; if (h.gc > 0) h.gc--; else if (this.prey().length) { const f = this.nearFoe(h.x + 1.5, h.y + 1.5, this.rangeOf('hub')); if (f) { this.hit(f, (5 + this.level * 1.5) * this.bonus.dmg * this.fx.hubd); h.gc = 8; h.aim = Math.atan2(f.x - h.x - 1.5, f.y - h.y - 1.5); h.ft = this.tick; } }
+    const h = this.hub; if (h.gc > 0) h.gc--; else if (this.prey().length) { const f = this.nearFoe(h.x + 1.5, h.y + 1.5, this.rangeOf('hub')) || this.lobber(h); /* 사정거리 밖에서 본부를 쏘는 포자종에게는 맞받아 쏜다 */ if (f) { this.hit(f, (5 + this.level * 1.5) * this.bonus.dmg * this.fx.hubd); h.gc = 8; h.aim = Math.atan2(f.x - h.x - 1.5, f.y - h.y - 1.5); h.ft = this.tick; } }
     for (const f of this.foes) this.stepFoe(f);
     if (this.foes.some(f => f.hp <= 0)) this.foes = this.foes.filter(f => f.hp > 0);
   }
@@ -624,12 +624,12 @@ export class Sim {
     const r = RECIPES[e.recipe];
     if (r.fi) for (const k of r.fi) { const w = r.in[k] * 2 - (e.inv[k] || 0); if (w > 0) e.inv[k] = (e.inv[k] || 0) + this.takeFl(e, k, Math.min(w, 2)); } if (r.fo) for (const k of r.fo) if (e.outv[k] > 0) e.outv[k] -= this.putFl(e, k, Math.min(e.outv[k], 2));
     if (!e.busy) {
-      if (e.hd) { e.st = 'held'; return; } for (const k in r.out) if ((e.outv[k] || 0) >= Math.max(6, r.out[k] * 2)) { e.st = 'full'; return; }
+      if (e.hd) { e.st = 'held'; return; } if (e.ld) e.busy = true; /* 정전이나 고장으로 멈췄다면 넣어 둔 재료로 이어서 만든다 */ else { for (const k in r.out) if ((e.outv[k] || 0) >= Math.max(6, r.out[k] * 2)) { e.st = 'full'; return; }
       for (const k in r.in) if ((e.inv[k] || 0) < r.in[k]) { e.st = 'wait'; return; }
-      for (const k in r.in) { e.inv[k] -= r.in[k]; this.use(k, r.in[k]); } e.busy = true;
+      for (const k in r.in) { e.inv[k] -= r.in[k]; this.use(k, r.in[k]); } e.busy = true; e.ld = 1; }
     }
     e.st = e.net.eff < 1 ? 'low' : 'run'; e.prog += this.speed(e) * e.net.eff;
-    if (e.prog >= r.t * TPS) { e.prog -= r.t * TPS; e.busy = false; for (const k in r.out) { e.outv[k] = (e.outv[k] || 0) + r.out[k]; this.count(k, r.out[k]); } if (this.lucky(this.fx.crit + (this.fx.samp && Object.keys(r.out)[0].startsWith('s_') ? this.fx.samp : 0))) for (const k in r.out) { e.outv[k] += r.out[k]; this.count(k, r.out[k]); } const pr = this.modOf(e).pr + this.bfOf(e, 'twin'); if (pr && (e.bn = (e.bn || 0) + pr) >= 1) { e.bn--; for (const k in r.out) { e.outv[k] += r.out[k]; this.count(k, r.out[k]); } } }
+    if (e.prog >= r.t * TPS) { e.prog -= r.t * TPS; e.busy = false; delete e.ld; for (const k in r.out) { e.outv[k] = (e.outv[k] || 0) + r.out[k]; this.count(k, r.out[k]); } if (this.lucky(this.fx.crit + (this.fx.samp && Object.keys(r.out)[0].startsWith('s_') ? this.fx.samp : 0))) for (const k in r.out) { e.outv[k] += r.out[k]; this.count(k, r.out[k]); } const pr = this.modOf(e).pr + this.bfOf(e, 'twin'); if (pr && (e.bn = (e.bn || 0) + pr) >= 1) { e.bn--; for (const k in r.out) { e.outv[k] += r.out[k]; this.count(k, r.out[k]); } } }
   }
   stepArm(e) { const HALF = this.half(e), R = BUILD[e.type].reach1; // ph: 0 집기 대기, 1..HALF 옮기는 중, HALF 놓기 대기, 이후 돌아오기
     if (e.ph > 0 && e.ph < HALF) { e.ph++; return; }

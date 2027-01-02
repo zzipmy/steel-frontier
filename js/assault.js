@@ -23,5 +23,6 @@ export const Assault = {
     F.sv = T; e.hp = Math.min(e.hp, m * HOLD.at); e.ht = T; this.hurt.add(e.id); this.sup.fx.push({ k: 'dome', x: C, y: C, r: HOLD.r, a: T, b: T + HOLD.sec * TPS }); for (const f of this.foes) if (Math.hypot(f.x - C, f.y - C) < HOLD.r + 2) f.fz = Math.max(f.fz || 0, T + HOLD.ice * TPS); this.events.push({ t: 'hubhold' }); return true; },
   rushV(f) { return f.ru ? Math.hypot(f.x - C, f.y - C) > RUN.r ? RUN.far : RUN.v : 1; },
   // 본부를 노리는 포자종은 멀찍이 서서 본부를 쏜다
+  lobber(h) { let b = null, bd = 1e9; for (const f of this.foes) { if (!f.ru || f.hp <= 0 || !this.lob(f, ENEMY[f.t])) continue; const d = this.boxFar(f, h); if (d < bd) { bd = d; b = f; } } return b; },
   lob(f, E) { return f.ru && E.range && !E.heal && this.boxFar(f, this.hub) <= LOB; },
 };
